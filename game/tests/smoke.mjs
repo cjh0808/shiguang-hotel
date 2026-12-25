@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import '../data/ch1.js';
 import '../data/ch2.js';
+import '../data/ch3.js';
 import '../data/chapters.js';
 import '../js/engine-pack.js';
 import '../js/engine-seq.js';
@@ -383,7 +384,7 @@ try {
   console.log('[8/8] 埋点 OK');
 
   /* 附加：确认交付文件存在 */
-  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/ch2.js', '../data/chapters.js']) {
+  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/ch2.js', '../data/ch3.js', '../data/chapters.js']) {
     const url = new URL(rel, import.meta.url);
     assert.ok(fs.existsSync(url), '缺少文件 ' + rel);
   }

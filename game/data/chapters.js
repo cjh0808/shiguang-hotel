@@ -33,6 +33,20 @@
   });
   /* gen:ch2:end */
 
+  /* gen:ch3:start */
+  CHAPTERS.push({
+    id: 'ch3',
+    num: 3,
+    title: '雨夜',
+    source: 'CH3',
+    card: {
+      id: 'ch3-memory',
+      title: '回忆卡 · 多出来的一间房',
+      text: '第 3 章通关纪念：登记簿最后一页多出一行——413 房，已入住。可这栋楼只有三层。',
+    },
+  });
+  /* gen:ch3:end */
+
   /* 展平成全局关卡序列：每个元素 { level, chapter, chapterIndex, globalIndex } */
   function flatten() {
     const out = [];

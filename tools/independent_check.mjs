@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 
 await import('../game/data/ch1.js');
 await import('../game/data/ch2.js');
+await import('../game/data/ch3.js');
 await import('../game/data/chapters.js');
 const SG = globalThis.SG;
 const CH1 = SG.CH1;

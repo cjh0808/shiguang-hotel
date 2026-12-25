@@ -61,6 +61,20 @@
   });
   /* gen:ch4:end */
 
+  /* gen:ch5:start */
+  CHAPTERS.push({
+    id: 'ch5',
+    num: 5,
+    title: '交班',
+    source: 'CH5',
+    card: {
+      id: 'ch5-memory',
+      title: '回忆卡 · 前辈',
+      text: '第 5 章通关纪念：来接班的夜班生，在门口叫了你一声「前辈」。',
+    },
+  });
+  /* gen:ch5:end */
+
   /* 展平成全局关卡序列：每个元素 { level, chapter, chapterIndex, globalIndex } */
   function flatten() {
     const out = [];

@@ -8,6 +8,7 @@ import '../data/ch1.js';
 import '../data/ch2.js';
 import '../data/ch3.js';
 import '../data/ch4.js';
+import '../data/ch5.js';
 import '../data/chapters.js';
 import '../js/engine-pack.js';
 import '../js/engine-seq.js';
@@ -92,8 +93,8 @@ try {
       assert.ok(lv.win.length <= 40, lv.id + ' 结算文案超过 40 字（04 §6 约定）: ' + lv.win.length);
       assert.ok(lv.mech && typeof lv.mech.type === 'string', lv.id + ' 缺少 mech');
       if (lv.mech.type === 'combo') {
-        assert.ok(Array.isArray(lv.mech.stages) && lv.mech.stages.length === 2, lv.id + ' 组合关应有 2 段');
-        assert.ok(lv.mech.stages[1].prompt, lv.id + ' 组合关第 2 段应有 stage prompt');
+        assert.ok(Array.isArray(lv.mech.stages) && lv.mech.stages.length >= 2 && lv.mech.stages.length <= 3, lv.id + ' 组合关应有 2~3 段');
+        assert.ok(lv.mech.stages.slice(1).every(function (s) { return !!s.prompt; }), lv.id + ' 组合关第 2 段起都应有 stage prompt');
       }
     });
   }
@@ -385,7 +386,7 @@ try {
   console.log('[8/8] 埋点 OK');
 
   /* 附加：确认交付文件存在 */
-  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/ch2.js', '../data/ch3.js', '../data/ch4.js', '../data/chapters.js']) {
+  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/ch2.js', '../data/ch3.js', '../data/ch4.js', '../data/ch5.js', '../data/chapters.js']) {
     const url = new URL(rel, import.meta.url);
     assert.ok(fs.existsSync(url), '缺少文件 ' + rel);
   }

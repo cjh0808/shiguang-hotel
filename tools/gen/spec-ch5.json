@@ -1,0 +1,344 @@
+{
+  "chapter": "ch5",
+  "num": 5,
+  "title": "交班",
+  "card": {
+    "id": "ch5-memory",
+    "title": "回忆卡 · 前辈",
+    "text": "第 5 章通关纪念：来接班的夜班生，在门口叫了你一声「前辈」。"
+  },
+  "levels": [
+    {
+      "id": "5-1",
+      "name": "最后一遍巡查",
+      "prompt": "交班前最后走一遍：走廊、前台、后门，顺序别乱。",
+      "win": "走完了。走廊尽头那扇门的缝里，还亮着灯。",
+      "mech": {
+        "type": "seq",
+        "buttons": 5,
+        "correct": 3,
+        "traps": 2,
+        "shuffleSeed": 511,
+        "steps": [
+          {
+            "id": "corridor",
+            "label": "走一遍走廊的灯",
+            "kind": "ok"
+          },
+          {
+            "id": "desk",
+            "label": "回前台对一遍房态",
+            "kind": "ok"
+          },
+          {
+            "id": "backdoor",
+            "label": "锁好后门",
+            "kind": "ok"
+          },
+          {
+            "id": "skipfloor",
+            "label": "二楼反正没人，不去看了",
+            "kind": "trap"
+          },
+          {
+            "id": "lockall",
+            "label": "所有门一把锁锁死了省事",
+            "kind": "trap"
+          }
+        ]
+      }
+    },
+    {
+      "id": "5-2",
+      "name": "退房的东西",
+      "prompt": "有间房退了，毛巾、水壶、退房单都得放回原处。",
+      "win": "放回去了。水壶底下压着一张没交的押金条。",
+      "mech": {
+        "type": "pack",
+        "cols": 5,
+        "rows": 3,
+        "items": 3,
+        "dead": 3,
+        "mustRotate": 2,
+        "free": 1,
+        "deadStyle": "corner",
+        "seed": 521
+      }
+    },
+    {
+      "id": "5-3",
+      "name": "最后一把火",
+      "prompt": "灶上的水要烧开，关火关晚了就糊锅。",
+      "win": "火关了。水壶坐回原位，像谁刚用过。",
+      "mech": {
+        "type": "timing",
+        "hits": 3,
+        "windowPct": 12,
+        "speed": 31,
+        "seed": 531
+      }
+    },
+    {
+      "id": "5-4",
+      "name": "交班清单",
+      "prompt": "交接清单要一项项点，漏一项就要重头点。",
+      "win": "清单点完了。最后一栏的签名，跟十年前那张一模一样。",
+      "mech": {
+        "type": "seq",
+        "buttons": 5,
+        "correct": 3,
+        "traps": 2,
+        "shuffleSeed": 541,
+        "steps": [
+          {
+            "id": "keys",
+            "label": "钥匙一把把数",
+            "kind": "ok"
+          },
+          {
+            "id": "cash",
+            "label": "现金和账面核对",
+            "kind": "ok"
+          },
+          {
+            "id": "note",
+            "label": "把没处理完的事写进交接本",
+            "kind": "ok"
+          },
+          {
+            "id": "skip",
+            "label": "反正就一夜，不点也能交",
+            "kind": "trap"
+          },
+          {
+            "id": "guess",
+            "label": "不够的钱自己先垫上",
+            "kind": "trap"
+          }
+        ]
+      }
+    },
+    {
+      "id": "5-5",
+      "name": "交接的盒子",
+      "prompt": "一盒登记单要交给下一班，卡格里塞得整整齐齐。",
+      "win": "盒子满了。最上面那张的日期，是十年前的今天。",
+      "mech": {
+        "type": "pack",
+        "cols": 5,
+        "rows": 3,
+        "items": 3,
+        "dead": 3,
+        "mustRotate": 2,
+        "free": 1,
+        "deadStyle": "corner",
+        "seed": 558
+      }
+    },
+    {
+      "id": "5-6",
+      "name": "清点钥匙",
+      "prompt": "钥匙要对一遍数，再收进钥匙柜。",
+      "win": "钥匙收好了。多出来的那一把，没有对应房号。",
+      "mech": {
+        "type": "combo",
+        "stages": [
+          {
+            "type": "seq",
+            "buttons": 5,
+            "correct": 3,
+            "traps": 2,
+            "shuffleSeed": 561,
+            "steps": [
+              {
+                "id": "take",
+                "label": "先把钥匙都取下来",
+                "kind": "ok"
+              },
+              {
+                "id": "count",
+                "label": "按房号逐个对",
+                "kind": "ok"
+              },
+              {
+                "id": "hang",
+                "label": "对完再挂回钥匙柜",
+                "kind": "ok"
+              },
+              {
+                "id": "mix",
+                "label": "抓一把一起数",
+                "kind": "trap"
+              },
+              {
+                "id": "drop",
+                "label": "多出来的先塞抽屉",
+                "kind": "trap"
+              }
+            ]
+          },
+          {
+            "type": "pack",
+            "cols": 4,
+            "rows": 3,
+            "items": 2,
+            "dead": 3,
+            "mustRotate": 1,
+            "free": 1,
+            "deadStyle": "corner",
+            "seed": 562,
+            "prompt": "数完了。钥匙牌要一个个放进格子，别叠。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "5-7",
+      "name": "门口的灯",
+      "prompt": "门口的灯接触不良，按亮了才能关门走出去。",
+      "win": "灯亮了。灯下的台阶上，有双鞋印，比你的小。",
+      "mech": {
+        "type": "timing",
+        "hits": 3,
+        "windowPct": 11,
+        "speed": 33,
+        "seed": 571
+      }
+    },
+    {
+      "id": "5-8",
+      "name": "把灯留一盏",
+      "prompt": "走之前留一盏灯：先把钥匙交了，再去关灯。",
+      "win": "灯留了一盏。前台的小夜灯，替你守着门。",
+      "mech": {
+        "type": "combo",
+        "stages": [
+          {
+            "type": "pack",
+            "cols": 3,
+            "rows": 3,
+            "items": 2,
+            "dead": 1,
+            "mustRotate": 1,
+            "free": 1,
+            "deadStyle": "corner",
+            "seed": 120,
+            "prompt": "钥匙牌先收进抽屉，一格都别空着。"
+          },
+          {
+            "type": "seq",
+            "buttons": 5,
+            "correct": 3,
+            "traps": 2,
+            "shuffleSeed": 582,
+            "steps": [
+              {
+                "id": "leave",
+                "label": "留一盏前台灯",
+                "kind": "ok"
+              },
+              {
+                "id": "check",
+                "label": "再拉一遍门把手",
+                "kind": "ok"
+              },
+              {
+                "id": "lock",
+                "label": "确认反锁",
+                "kind": "ok"
+              },
+              {
+                "id": "all",
+                "label": "为了省电，全关了",
+                "kind": "trap"
+              },
+              {
+                "id": "run",
+                "label": "赶时间，门一带就走",
+                "kind": "trap"
+              }
+            ],
+            "prompt": "钥匙牌收好了。走之前，灯要留一盏。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "5-9",
+      "name": "换班的门",
+      "prompt": "接班的已经在门口了：把登记簿收好，钥匙交出去，再把门锁上。",
+      "win": "门锁上了。门外的人说：「前辈，交给我吧。」",
+      "mech": {
+        "type": "combo",
+        "stages": [
+          {
+            "type": "pack",
+            "cols": 5,
+            "rows": 4,
+            "items": 4,
+            "dead": 3,
+            "mustRotate": 3,
+            "free": 1,
+            "deadStyle": "center",
+            "seed": 591
+          },
+          {
+            "type": "timing",
+            "hits": 3,
+            "windowPct": 11,
+            "speed": 34,
+            "seed": 592,
+            "prompt": "登记簿收好了。钥匙交出去，手别抖。"
+          },
+          {
+            "type": "seq",
+            "buttons": 4,
+            "correct": 2,
+            "traps": 2,
+            "shuffleSeed": 593,
+            "steps": [
+              {
+                "id": "hand",
+                "label": "对他说一句「辛苦」",
+                "kind": "ok"
+              },
+              {
+                "id": "lock",
+                "label": "把门锁上再走",
+                "kind": "ok"
+              },
+              {
+                "id": "all",
+                "label": "不等他进门就关灯",
+                "kind": "trap"
+              },
+              {
+                "id": "never",
+                "label": "十年后再也不回来",
+                "kind": "trap"
+              }
+            ],
+            "prompt": "钥匙交出去了。最后的几分钟，说句话再走。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "5-10",
+      "name": "天亮了",
+      "prompt": "天亮了，把最后一样东西放回原处，就可以下班了。",
+      "win": "天亮了。你走出门，回头看了一眼那块牌子——「拾光旅馆」。",
+      "mech": {
+        "type": "pack",
+        "cols": 3,
+        "rows": 3,
+        "items": 2,
+        "dead": 1,
+        "mustRotate": 1,
+        "free": 1,
+        "deadStyle": "corner",
+        "seed": 120
+      }
+    }
+  ]
+}

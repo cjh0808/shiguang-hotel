@@ -115,6 +115,7 @@
         stages: [
           {
             type: 'seq',
+            prompt: '布草收下来了：先分色，再点数。',
             steps: [
               { k: 'mix', label: '把制服混进白的' },
               { k: 'towel', label: '毛巾' },

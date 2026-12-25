@@ -99,6 +99,7 @@
             "correct": 4,
             "traps": 2,
             "shuffleSeed": 281,
+            "prompt": "布草收下来了：先分色，再点数。",
             "steps": [
               { "id": "white", "label": "白布草", "kind": "ok" },
               { "id": "color", "label": "彩布草", "kind": "ok" },

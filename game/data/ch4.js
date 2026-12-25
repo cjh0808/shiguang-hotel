@@ -112,6 +112,7 @@
         stages: [
           {
             type: 'seq',
+            prompt: '两本账摊开，先翻哪本不能乱。',
             steps: [
               { k: 'mark', label: '把差额那页做记号' },
               { k: 'old', label: '先摆十年前那本' },

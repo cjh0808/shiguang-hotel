@@ -179,6 +179,7 @@
             "correct": 3,
             "traps": 2,
             "shuffleSeed": 481,
+            "prompt": "两本账摊开，先翻哪本不能乱。",
             "steps": [
               {
                 "id": "old",

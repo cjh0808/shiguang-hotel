@@ -149,6 +149,7 @@
             "correct": 3,
             "traps": 2,
             "shuffleSeed": 561,
+            "prompt": "交接清单：钥匙、现金、没做完的事。",
             "steps": [
               {
                 "id": "take",

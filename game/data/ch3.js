@@ -164,6 +164,7 @@
         stages: [
           {
             type: 'seq',
+            prompt: '门被反锁了。越急，越容易把顺序做反。',
             steps: [
               { k: 'alarm', label: '按警铃' },
               { k: 'pry', label: '拿工具撬门' },

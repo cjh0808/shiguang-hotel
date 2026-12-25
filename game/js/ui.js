@@ -508,6 +508,18 @@
 
     const box = el('div', 'steps');
     const order = shuffleSteps(mech.steps, mech.correct, o.seed || mech.steps.map((s) => s.k).join(','));
+
+    // 顺序关要把「这是什么任务、还剩几步」写在脸上：
+    // 玩家第一次看到一排像对话选项的按钮，既不知道要排序，也不知道要排几步。
+    const total = (mech.correct || mech.first || []).length;
+    const head = el('div', 'seq-head', '');
+    function paintHead(done) {
+      const left = Math.max(0, total - done);
+      head.textContent = left > 0 ? '按规矩排好先后 · 还剩 ' + left + ' 步' : '做完了';
+    }
+    paintHead(0);
+    host.appendChild(head);
+
     order.forEach((st) => {
       const b = el('button', 'step');
       b.type = 'button';
@@ -523,6 +535,7 @@
           b.classList.remove('bad', 'shake');
           b.disabled = true;
           idxSpan.textContent = String(res.done);
+          paintHead(res.done);
           hint('');
           if (res.completed && o.onComplete) o.onComplete();
         } else {

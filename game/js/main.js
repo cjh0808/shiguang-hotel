@@ -294,7 +294,9 @@
     const view = UI.el('div', 'stage-view');
     host.appendChild(view);
     if (session.rotateBtn) session.rotateBtn.hidden = stage.type !== 'pack';
-    if (k > 0 && stage.prompt) UI.showPrompt(promptNode, stage.prompt);
+    // 每段有 prompt 就覆盖显示（第 0 段也生效：组合关的第一段常常换了场景，
+    // 沿用整关的 prompt 会让玩家对不上正在做的事）
+    if (stage.prompt) UI.showPrompt(promptNode, stage.prompt);
     const opts = {
       hint: showHint,
       seed: session.level.id + ':' + k,

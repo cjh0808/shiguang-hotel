@@ -67,6 +67,7 @@
             "correct": 3,
             "traps": 2,
             "shuffleSeed": 322,
+            "prompt": "窗框裂了。先留证据，再走流程。",
             "prompt": "伞拿好了。走之前，储藏室要按规矩收拾。",
             "steps": [
               {
@@ -257,6 +258,7 @@
             "correct": 3,
             "traps": 2,
             "shuffleSeed": 361,
+            "prompt": "门被反锁了。越急，越容易把顺序做反。",
             "steps": [
               {
                 "id": "calm",

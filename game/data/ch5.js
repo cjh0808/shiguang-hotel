@@ -89,6 +89,7 @@
         stages: [
           {
             type: 'seq',
+            prompt: '交接清单：钥匙、现金、没做完的事。',
             steps: [
               { k: 'drop', label: '多出来的先塞抽屉' },
               { k: 'hang', label: '对完再挂回钥匙柜' },

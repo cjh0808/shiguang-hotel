@@ -433,17 +433,45 @@
     const card = UI.el('div', 'result-card');
     card.appendChild(UI.el('h2', null, '第 ' + (index + 1) + ' 关 / ' + total + ' · 完成'));
     card.appendChild(UI.el('p', null, level.win));
-    const next = UI.el('button', 'primary big', index + 1 < total ? '下一关' : '回到选关');
+    const next = UI.el('button', 'primary big', index + 1 < total ? '下一关' : '看结局');
     next.type = 'button';
     next.addEventListener('click', () => {
       if (index + 1 < total) startLevel(index + 1);
-      else showSelect();
+      else showFinale();
     });
     card.appendChild(next);
     const toSelect = UI.el('button', 'ghost', '返回选关');
     toSelect.type = 'button';
     toSelect.addEventListener('click', showSelect);
     card.appendChild(toSelect);
+    wrap.appendChild(card);
+    app.appendChild(wrap);
+  }
+
+  // 全作结局屏：走完第 5 章最后一关才出现（唯一一次，不重复播）
+  function showFinale() {
+    screen = 'finale';
+    UI.clear(app);
+    const all = registry();
+    const wrap = UI.el('div', 'screen finale-screen');
+    const card = UI.el('div', 'result-card finale-card');
+    card.appendChild(UI.el('h2', null, '拾光旅馆 · 天亮了'));
+    card.appendChild(UI.el('p', null, '你把登记簿收好，钥匙交出去，留了一盏前台灯。出门时他说：「前辈，交给我吧。」'));
+    const deck = UI.el('div', 'memory-deck');
+    all.forEach((entry) => {
+      const c = entry.chapter.card;
+      if (!c) return;
+      const item = UI.el('div', 'memory-item');
+      item.appendChild(UI.el('strong', null, c.title));
+      item.appendChild(UI.el('span', null, c.text));
+      deck.appendChild(item);
+    });
+    card.appendChild(deck);
+    card.appendChild(UI.el('p', 'finale-note', '五章走完。旅馆还在营业，只是换了一个人守夜。'));
+    const back = UI.el('button', 'primary big', '回到选关');
+    back.type = 'button';
+    back.addEventListener('click', showSelect);
+    card.appendChild(back);
     wrap.appendChild(card);
     app.appendChild(wrap);
   }

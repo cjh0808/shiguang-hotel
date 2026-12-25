@@ -1,0 +1,273 @@
+{
+  "chapter": "ch4",
+  "num": 4,
+  "title": "旧账",
+  "card": {
+    "id": "ch4-memory",
+    "title": "回忆卡 · 同一个签名",
+    "text": "第 4 章通关纪念：十年前的同一天，同一个人，在两张登记单上签了同一个名字。"
+  },
+  "levels": [
+    {
+      "id": "4-1",
+      "name": "归档顺序",
+      "prompt": "把去年的住宿单按规矩归档，顺序错了要重来。",
+      "win": "归好了。最底下一叠的边角，被人反复摸过。",
+      "mech": {
+        "type": "seq",
+        "buttons": 5,
+        "correct": 3,
+        "traps": 2,
+        "shuffleSeed": 411,
+        "steps": [
+          {
+            "id": "sort",
+            "label": "按月份分堆",
+            "kind": "ok"
+          },
+          {
+            "id": "box",
+            "label": "装进档案盒",
+            "kind": "ok"
+          },
+          {
+            "id": "label",
+            "label": "写标签贴盒侧",
+            "kind": "ok"
+          },
+          {
+            "id": "dump",
+            "label": "整箱直接塞进柜子",
+            "kind": "trap"
+          },
+          {
+            "id": "later",
+            "label": "先放着，明天再贴标签",
+            "kind": "trap"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4-2",
+      "name": "核对旧账",
+      "prompt": "月底对账，差一笔就要从头核。",
+      "win": "账对上了。可有一栏的笔迹，跟别的不一样。",
+      "mech": {
+        "type": "pack",
+        "cols": 5,
+        "rows": 3,
+        "items": 3,
+        "dead": 3,
+        "mustRotate": 2,
+        "free": 1,
+        "deadStyle": "corner",
+        "seed": 442
+      }
+    },
+    {
+      "id": "4-3",
+      "name": "找那一页",
+      "prompt": "旧账本里缺一页，翻的时候手要稳。",
+      "win": "找到了。十年前的同一天，那一页被人撕过又粘回去。",
+      "mech": {
+        "type": "timing",
+        "hits": 3,
+        "windowPct": 14,
+        "speed": 30,
+        "seed": 431
+      }
+    },
+    {
+      "id": "4-4",
+      "name": "搬档案箱",
+      "prompt": "档案室的箱子要挪到最里面去，别磕着。",
+      "win": "箱子挪好了。最里面那只，锁是新的。",
+      "mech": {
+        "type": "pack",
+        "cols": 5,
+        "rows": 3,
+        "items": 3,
+        "dead": 3,
+        "mustRotate": 2,
+        "free": 1,
+        "deadStyle": "corner",
+        "seed": 441
+      }
+    },
+    {
+      "id": "4-5",
+      "name": "复印机卡纸",
+      "prompt": "复印机又卡纸了，卡在里面的那页要取出来。",
+      "win": "纸取出来了。那页上有个名字，被复印了很多遍。",
+      "mech": {
+        "type": "pack",
+        "cols": 5,
+        "rows": 3,
+        "items": 3,
+        "dead": 3,
+        "mustRotate": 2,
+        "free": 1,
+        "deadStyle": "corner",
+        "seed": 456
+      }
+    },
+    {
+      "id": "4-6",
+      "name": "潮湿的账本",
+      "prompt": "地下室返潮，账本得一本一本翻开来吹。",
+      "win": "账本干了。有几页的墨水，被人补过。",
+      "mech": {
+        "type": "seq",
+        "buttons": 5,
+        "correct": 3,
+        "traps": 2,
+        "shuffleSeed": 461,
+        "steps": [
+          {
+            "id": "open",
+            "label": "一页一页翻开",
+            "kind": "ok"
+          },
+          {
+            "id": "fan",
+            "label": "用电扇低档吹",
+            "kind": "ok"
+          },
+          {
+            "id": "dry",
+            "label": "干透了再合上",
+            "kind": "ok"
+          },
+          {
+            "id": "hot",
+            "label": "用吹风机热风猛吹",
+            "kind": "trap"
+          },
+          {
+            "id": "stack",
+            "label": "差不多就叠回去",
+            "kind": "trap"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4-7",
+      "name": "楼上漏水",
+      "prompt": "楼上漏下来的水正往档案柜里淌。",
+      "win": "水挡住了。柜子最上层，少了一本。",
+      "mech": {
+        "type": "timing",
+        "hits": 3,
+        "windowPct": 13,
+        "speed": 32,
+        "seed": 471
+      }
+    },
+    {
+      "id": "4-8",
+      "name": "对账",
+      "prompt": "两本账要合上：先把单据理清，再装箱封存。",
+      "win": "账合上了。两本对不上的一笔，签的是同一个名字。",
+      "mech": {
+        "type": "combo",
+        "stages": [
+          {
+            "type": "seq",
+            "buttons": 5,
+            "correct": 3,
+            "traps": 2,
+            "shuffleSeed": 481,
+            "steps": [
+              {
+                "id": "old",
+                "label": "先摆十年前那本",
+                "kind": "ok"
+              },
+              {
+                "id": "new",
+                "label": "再摆今年的",
+                "kind": "ok"
+              },
+              {
+                "id": "mark",
+                "label": "把差额那页做记号",
+                "kind": "ok"
+              },
+              {
+                "id": "mix",
+                "label": "两本混在一起核对",
+                "kind": "trap"
+              },
+              {
+                "id": "skip",
+                "label": "差额小，先跳过",
+                "kind": "trap"
+              }
+            ]
+          },
+          {
+            "type": "pack",
+            "cols": 4,
+            "rows": 4,
+            "items": 4,
+            "dead": 3,
+            "mustRotate": 2,
+            "free": 1,
+            "deadStyle": "center",
+            "seed": 482,
+            "prompt": "账单理清了。散页要全塞进档案盒，一格都不剩。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4-9",
+      "name": "签名页",
+      "prompt": "关键那一页要取出来存档：先装箱，再盖章。",
+      "win": "章盖下去了。签名栏里，同一个名字签了两次。",
+      "mech": {
+        "type": "combo",
+        "stages": [
+          {
+            "type": "pack",
+            "cols": 5,
+            "rows": 4,
+            "items": 5,
+            "dead": 3,
+            "mustRotate": 3,
+            "free": 1,
+            "deadStyle": "center",
+            "seed": 491
+          },
+          {
+            "type": "timing",
+            "hits": 3,
+            "windowPct": 12,
+            "speed": 32,
+            "seed": 492,
+            "prompt": "装箱封好了。盖章要压准——手抖就作废。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4-10",
+      "name": "交班",
+      "prompt": "天快亮了，把桌面清干净再走。",
+      "win": "早班来了。他拿走那页纸，看了很久，什么也没说。",
+      "mech": {
+        "type": "pack",
+        "cols": 3,
+        "rows": 3,
+        "items": 2,
+        "dead": 1,
+        "mustRotate": 1,
+        "free": 1,
+        "deadStyle": "corner",
+        "seed": 120
+      }
+    }
+  ]
+}

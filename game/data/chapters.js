@@ -47,6 +47,20 @@
   });
   /* gen:ch3:end */
 
+  /* gen:ch4:start */
+  CHAPTERS.push({
+    id: 'ch4',
+    num: 4,
+    title: '旧账',
+    source: 'CH4',
+    card: {
+      id: 'ch4-memory',
+      title: '回忆卡 · 同一个签名',
+      text: '第 4 章通关纪念：十年前的同一天，同一个人，在两张登记单上签了同一个名字。',
+    },
+  });
+  /* gen:ch4:end */
+
   /* 展平成全局关卡序列：每个元素 { level, chapter, chapterIndex, globalIndex } */
   function flatten() {
     const out = [];

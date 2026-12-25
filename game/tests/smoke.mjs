@@ -1,4 +1,4 @@
-/* 骨架逻辑冒烟测试：node game/tests/smoke.mjs
+﻿/* 骨架逻辑冒烟测试：node game/tests/smoke.mjs
  * 仅使用 node:assert / node:fs，无第三方依赖。
  * 覆盖：数据完整性、装箱可解性/必须旋转、拖拽吸附与 isSolved、顺序逻辑、时机（冷却+收紧）、存档、埋点、章节注册表。
  */
@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import '../data/ch1.js';
 import '../data/ch2.js';
 import '../data/ch3.js';
+import '../data/ch4.js';
 import '../data/chapters.js';
 import '../js/engine-pack.js';
 import '../js/engine-seq.js';
@@ -384,7 +385,7 @@ try {
   console.log('[8/8] 埋点 OK');
 
   /* 附加：确认交付文件存在 */
-  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/ch2.js', '../data/ch3.js', '../data/chapters.js']) {
+  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/ch2.js', '../data/ch3.js', '../data/ch4.js', '../data/chapters.js']) {
     const url = new URL(rel, import.meta.url);
     assert.ok(fs.existsSync(url), '缺少文件 ' + rel);
   }

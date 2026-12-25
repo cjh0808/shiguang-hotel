@@ -1,4 +1,4 @@
-// 独立复核（第三实现）：不信任 game/ 与 tools/ 里的求解器，自己写最朴素的回溯，
+﻿// 独立复核（第三实现）：不信任 game/ 与 tools/ 里的求解器，自己写最朴素的回溯，
 // 验证 10 关数据合规：与原型同源、每条装箱段「允许旋转有解、只许初始朝向无解」、可用空格 1~2。
 // 用法：node tools/independent_check.mjs
 import { createRequire } from 'node:module';
@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 await import('../game/data/ch1.js');
 await import('../game/data/ch2.js');
 await import('../game/data/ch3.js');
+await import('../game/data/ch4.js');
 await import('../game/data/chapters.js');
 const SG = globalThis.SG;
 const CH1 = SG.CH1;

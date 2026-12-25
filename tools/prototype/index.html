@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>拾光旅馆 · 第 1 章 原型</title>
+<style>
+  :root{
+    --bg:#12141a; --panel:#1b1e26; --line:#2b2f39; --ink:#e8e2d4; --dim:#8f8a7e;
+    --accent:#c9a86a; --ok:#6b8f71; --bad:#a8563f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    display:flex;justify-content:center;align-items:flex-start}
+  #app{width:100%;max-width:440px;min-height:100%;display:flex;flex-direction:column;
+    padding:16px 16px 22px;gap:10px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  header .meta{font-size:11px;color:var(--dim);letter-spacing:.08em}
+  h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.03em}
+  #prompt{font-size:14px;line-height:1.75;color:#cdc6b6;min-height:46px;margin:0}
+  #stage{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px}
+  #hint{font-size:12px;color:var(--accent);min-height:16px;text-align:center}
+  #hint.bad{color:var(--bad)}
+  footer{display:flex;gap:8px}
+  button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:11px 14px;font-size:14px;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button.primary{background:var(--accent);color:#20180c;border-color:var(--accent);font-weight:600}
+  button:disabled{opacity:.35}
+  button.ghost{background:transparent}
+
+  /* 装箱 */
+  .pack-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+  .grid{display:grid;gap:3px;background:#0d0f14;padding:3px;border-radius:8px}
+  .cell{width:var(--cell);height:var(--cell);border-radius:5px;background:#171a21;
+    border:1px solid #22262f;transition:background .1s}
+  .cell.filled{border-color:transparent}
+  .cell.target{outline:2px dashed var(--accent);outline-offset:-2px}
+  .cell.blocked{background:repeating-linear-gradient(45deg,#1d2029 0 6px,#242830 6px 12px);
+    border-color:#2b2f39;cursor:default}
+  .tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;min-height:60px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:8px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:5px;cursor:pointer;min-width:48px;min-height:46px}
+  .chip.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .chip .lbl{font-size:10px;color:var(--dim);white-space:nowrap}
+  .mini{display:grid;gap:2px}
+  .mini span{width:9px;height:9px;border-radius:2px;background:transparent}
+  .mini span.on{background:currentColor}
+
+  /* 顺序 */
+  .steps{display:flex;flex-direction:column;gap:8px;width:100%}
+  .step{text-align:left;padding:13px 14px;font-size:14px;position:relative}
+  .step.done{opacity:.45;border-color:var(--ok);color:var(--ok)}
+  .step.bad{border-color:var(--bad);background:#2a1a17}
+  .step.pulse{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .step .idx{position:absolute;right:12px;color:var(--dim);font-size:11px}
+
+  /* 时机 */
+  .timing{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0}
+  .track{position:relative;width:100%;height:44px;background:#0d0f14;border:1px solid var(--line);
+    border-radius:10px;overflow:hidden}
+  .zone{position:absolute;top:0;bottom:0;background:rgba(201,168,106,.22);
+    border-left:1px solid var(--accent);border-right:1px solid var(--accent)}
+  .knob{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink);border-radius:2px;
+    transform:translateX(-1.5px);box-shadow:0 0 10px rgba(232,226,212,.6)}
+  .tap{width:100%;padding:18px;font-size:17px;letter-spacing:.3em}
+  .dots{display:flex;gap:6px}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block}
+  .dots i.on{background:var(--ok)}
+
+  /* 结算 */
+  .result{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:16px;display:flex;flex-direction:column;gap:10px}
+  .result h2{margin:0;font-size:15px;color:var(--accent);letter-spacing:.04em}
+  .result p{margin:0;font-size:14px;line-height:1.8;color:#cdc6b6}
+  .result .stats{display:flex;gap:14px;font-size:12px;color:var(--dim)}
+  .stageTag{font-size:11px;color:var(--dim);letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="meta" id="lv">1/10</span>
+    <h1 id="title">—</h1>
+    <span class="meta">第 1 章</span>
+  </header>
+  <p id="prompt"></p>
+  <div id="stage"></div>
+  <div id="hint"></div>
+  <footer>
+    <button id="btnRot" class="ghost" hidden>旋转</button>
+    <button id="btnRestart" class="ghost">重来</button>
+    <button id="btnNext" class="primary" hidden>下一关</button>
+  </footer>
+</div>
+
+<script src="levels.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const LEVELS = window.LEVELS;
+  const SAVE_KEY = 'sgll_proto_lv';
+
+  const game = { idx: 0, mistakes: 0, t0: 0, raf: 0, ctl: null, timers: [] };
+
+  /* ---------- 几何工具 ---------- */
+  function norm(shape) {
+    const mx = Math.min(...shape.map((p) => p[0]));
+    const my = Math.min(...shape.map((p) => p[1]));
+    return shape.map(([x, y]) => [x - mx, y - my]);
+  }
+  function rot(shape) { return shape.map(([x, y]) => [y, -x]); }
+  function rots(shape) {
+    const out = [];
+    let cur = norm(shape);
+    for (let i = 0; i < 4; i++) {
+      const sig = JSON.stringify(cur.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]));
+      if (!out.some((o) => JSON.stringify(o.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0])) === sig)) {
+        out.push(cur);
+      }
+      cur = norm(rot(cur));
+    }
+    return out;
+  }
+  function bbox(shape) {
+    return {
+      w: Math.max(...shape.map((p) => p[0])) + 1,
+      h: Math.max(...shape.map((p) => p[1])) + 1,
+    };
+  }
+  function el(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+  function hint(msg, bad) {
+    const h = $('hint');
+    h.textContent = msg || '';
+    h.classList.toggle('bad', !!bad);
+  }
+  function setRot(v) { $('btnRot').hidden = !v; }
+
+  /* 统一管定时器：换关/重来时全部清掉，避免旧关的提示盖住新关 */
+  function later(fn, ms) {
+    const id = setTimeout(() => {
+      game.timers = game.timers.filter((t) => t !== id);
+      fn();
+    }, ms);
+    game.timers.push(id);
+    return id;
+  }
+  function clearTimers() {
+    game.timers.forEach(clearTimeout);
+    game.timers = [];
+  }
+
+  /* ---------- 生命周期 ---------- */
+  function stopRaf() {
+    if (game.raf) cancelAnimationFrame(game.raf);
+    game.raf = 0;
+  }
+  function startLevel(i) {
+    stopRaf();
+    clearTimers();
+    if (game.ctl && game.ctl.destroy) game.ctl.destroy();
+    game.ctl = null;
+    setRot(false);
+    game.idx = i;
+    game.mistakes = 0;
+    game.t0 = performance.now();
+    localStorage.setItem(SAVE_KEY, String(i));
+
+    const lv = LEVELS[i];
+    $('lv').textContent = (i + 1) + '/' + LEVELS.length;
+    $('title').textContent = lv.id + ' · ' + lv.name;
+    $('prompt').textContent = lv.prompt;
+    hint('');
+    $('btnNext').hidden = true;
+    $('btnRestart').hidden = false;
+    $('stage').innerHTML = '';
+
+    const host = $('stage');
+    if (lv.mech.type === 'combo') {
+      runStages(lv.mech.stages, host, 0, () => finish(lv));
+    } else {
+      setRot(lv.mech.type === 'pack');
+      game.ctl = mount(lv.mech, host, () => finish(lv));
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function runStages(stages, host, k, done) {
+    host.innerHTML = '';
+    const tag = el('div', 'stageTag', '第 ' + (k + 1) + ' / ' + stages.length + ' 步');
+    host.appendChild(tag);
+    const box = el('div', 'pack-wrap');
+    host.appendChild(box);
+    hint('');
+    setRot(stages[k].type === 'pack');
+    const ctl = mount(stages[k], box, () => {
+      if (ctl && ctl.destroy) ctl.destroy();
+      if (k + 1 < stages.length) runStages(stages, host, k + 1, done);
+      else done();
+    });
+    game.ctl = ctl;
+  }
+
+  function mount(mech, host, done) {
+    if (mech.type === 'pack') return mountPack(mech, host, done);
+    if (mech.type === 'seq') return mountSeq(mech, host, done);
+    if (mech.type === 'timing') return mountTiming(mech, host, done);
+    return { destroy() {} };
+  }
+
+  function finish(lv) {
+    stopRaf();
+    if (game.ctl && game.ctl.destroy) game.ctl.destroy();
+    game.ctl = null;
+    setRot(false);
+    const at = game.idx;
+    later(() => {
+      if (game.idx !== at) return;           // 260ms 内点了"重来"就不弹旧结算
+      const secs = Math.max(1, Math.round((performance.now() - game.t0) / 1000));
+      const host = $('stage');
+      host.innerHTML = '';
+      const box = el('div', 'result');
+      box.appendChild(el('h2', null, '○ ' + lv.name + ' · 完成'));
+      box.appendChild(el('p', null, lv.win));
+      const stats = el('div', 'stats');
+      stats.appendChild(el('span', null, '用时 ' + secs + ' 秒'));
+      stats.appendChild(el('span', null, '手忙脚乱 ' + game.mistakes + ' 次'));
+      box.appendChild(stats);
+      host.appendChild(box);
+      $('btnRestart').hidden = false;
+      const next = $('btnNext');
+      next.hidden = false;
+      next.textContent = game.idx + 1 < LEVELS.length ? '下一关' : '重玩第 1 章';
+      hint('');
+    }, 260);
+  }
+
+  /* ---------- 机制 A：装箱 ---------- */
+  function mountPack(mech, host, done) {
+    const cols = mech.cols, rows = mech.rows, items = mech.items;
+    const blocked = new Set((mech.blocked || []).map(([x, y]) => x + ',' + y));
+    const rotsCache = items.map((it) => rots(it.shape));
+    const occ = new Map();
+    const placed = new Map();
+    const rotIdx = items.map(() => 0);
+    let sel = -1;
+
+    const maxW = Math.min(window.innerWidth || 380, 440) - 40;
+    const cell = Math.max(30, Math.min(56, Math.floor((maxW - cols * 3) / cols)));
+
+    const wrap = el('div', 'pack-wrap');
+    const gridEl = el('div', 'grid');
+    gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', ' + cell + 'px)';
+    const cellEls = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const c = el('div', 'cell');
+        c.style.width = cell + 'px';
+        c.style.height = cell + 'px';
+        c.addEventListener('click', () => onCell(x, y));
+        gridEl.appendChild(c);
+        cellEls.push(c);
+      }
+    }
+    const tray = el('div', 'tray');
+    wrap.appendChild(gridEl);
+    wrap.appendChild(tray);
+    host.appendChild(wrap);
+
+    const key = (x, y) => x + ',' + y;
+
+    function render() {
+      cellEls.forEach((c, i) => {
+        const x = i % cols, y = Math.floor(i / cols);
+        if (blocked.has(key(x, y))) {
+          c.classList.add('blocked');
+          c.classList.remove('filled');
+          c.style.background = '';
+          return;
+        }
+        const owner = occ.get(key(x, y));
+        if (owner != null) {
+          c.classList.add('filled');
+          c.style.background = items[owner].color;
+        } else {
+          c.classList.remove('filled');
+          c.style.background = '';
+        }
+      });
+      tray.innerHTML = '';
+      items.forEach((it, i) => {
+        if (placed.has(i)) return;
+        const chip = el('div', 'chip' + (i === sel ? ' sel' : ''));
+        const shape = rotsCache[i][rotIdx[i]];
+        const bb = bbox(shape);
+        const mini = el('div', 'mini');
+        mini.style.gridTemplateColumns = 'repeat(' + bb.w + ', 9px)';
+        mini.style.color = it.color;
+        for (let y = 0; y < bb.h; y++) {
+          for (let x = 0; x < bb.w; x++) {
+            const s = el('span', shape.some((p) => p[0] === x && p[1] === y) ? 'on' : null);
+            if (s.className) s.style.background = it.color;
+            mini.appendChild(s);
+          }
+        }
+        chip.appendChild(mini);
+        chip.appendChild(el('div', 'lbl', it.label));
+        chip.addEventListener('click', () => {
+          sel = (sel === i ? -1 : i);
+          render();
+          hint(sel >= 0 ? '选好了「' + items[sel].label + '」，点格子放下去' : '');
+        });
+        tray.appendChild(chip);
+      });
+      const left = items.length - placed.size;
+      if (left > 0 && sel < 0 && !$('hint').textContent) hint('还剩 ' + left + ' 件');
+    }
+
+    function canPlace(x, y, shape) {
+      return shape.every(([dx, dy]) => {
+        const cx = x + dx, cy = y + dy;
+        return cx >= 0 && cy >= 0 && cx < cols && cy < rows && !occ.has(key(cx, cy));
+      });
+    }
+
+    function onCell(x, y) {
+      const k = key(x, y);
+      if (blocked.has(k)) { hint('这格被占着，用不了', true); return; }
+      if (occ.has(k)) {
+        if (sel >= 0) { hint('这格已经有东西了；想换位置，先点它收回托盘', true); return; }
+        const idx = occ.get(k);
+        for (const [cx, cy] of placed.get(idx)) occ.delete(key(cx, cy));
+        placed.delete(idx);
+        hint('');
+        render();
+        return;
+      }
+      if (sel < 0) { hint('先点下面选一件东西', true); return; }
+      const shape = rotsCache[sel][rotIdx[sel]];
+      if (!canPlace(x, y, shape)) { hint('这儿放不下，换个位置', true); return; }
+      const cells = [];
+      for (const [dx, dy] of shape) {
+        const cx = x + dx, cy = y + dy;
+        occ.set(key(cx, cy), sel);
+        cells.push([cx, cy]);
+      }
+      placed.set(sel, cells);
+      sel = -1;
+      render();
+      if (placed.size === items.length) { hint('全部放进去了'); done(); }
+    }
+
+    render();
+
+    return {
+      rotate() {
+        if (sel < 0) { hint('先选一件东西再旋转', true); return; }
+        const n = rotsCache[sel].length;
+        if (n <= 1) { hint('这件转了也一样', true); return; }
+        rotIdx[sel] = (rotIdx[sel] + 1) % n;
+        render();
+      },
+      destroy() {},
+    };
+  }
+
+  /* ---------- 机制 B：顺序 ---------- */
+  function mountSeq(mech, host, done) {
+    const steps = mech.steps.slice();
+    // 真打乱；顺手保证最上面两格不正好是正确顺序的头两步
+    for (let i = steps.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [steps[i], steps[j]] = [steps[j], steps[i]];
+    }
+    if (steps.length > 2 && steps[0].k === mech.correct[0] && steps[1].k === mech.correct[1]) {
+      [steps[0], steps[steps.length - 1]] = [steps[steps.length - 1], steps[0]];
+    }
+
+    const box = el('div', 'steps');
+    const btns = new Map();
+    let idx = 0;
+
+    function reset() {
+      idx = 0;
+      btns.forEach((b) => {
+        b.classList.remove('done');
+        b.disabled = false;
+        const s = b.querySelector('.idx');
+        if (s) s.textContent = '';
+      });
+    }
+
+    steps.forEach((st) => {
+      const b = el('button', 'step', st.label);
+      b.appendChild(el('span', 'idx'));
+      b.addEventListener('click', () => {
+        if (idx >= mech.correct.length) return;
+        if (st.k === mech.correct[idx]) {
+          b.classList.add('done');
+          b.disabled = true;
+          b.classList.remove('pulse');
+          const n = idx + 1;
+          const s = b.querySelector('.idx');
+          if (s) s.textContent = String(n);
+          idx++;
+          hint('');
+          if (idx === mech.correct.length) done();
+        } else {
+          game.mistakes++;
+          b.classList.add('bad');
+          later(() => b.classList.remove('bad'), 320);
+          // 不从头来：已经排对的步骤留着，只作废这一步
+          hint('这一步还不到时候——前面做的没白做', true);
+          if (game.mistakes >= 3) {
+            const nextBtn = btns.get(mech.correct[idx]);
+            if (nextBtn) nextBtn.classList.add('pulse');
+          }
+        }
+      });
+      btns.set(st.k, b);
+      box.appendChild(b);
+    });
+    host.appendChild(box);
+    hint('按事情该有的先后点');
+
+    return { destroy() {}, rotate() {} };
+  }
+
+  /* ---------- 机制 C：时机 ---------- */
+  function mountTiming(mech, host, done) {
+    const WIN0 = mech.windowPct, SPEED0 = mech.speed;
+    let pos = 0, dir = 1, hits = 0;
+    let win = WIN0, speed = SPEED0, last = 0, warnTimer = 0;
+    let lockUntil = 0;          // 命中后短暂锁输入，防"按住连点必中"
+
+    const box = el('div', 'timing');
+    const track = el('div', 'track');
+    const zone = el('div', 'zone');
+    const knob = el('div', 'knob');
+    track.appendChild(zone);
+    track.appendChild(knob);
+
+    const dots = el('div', 'dots');
+    for (let i = 0; i < mech.hits; i++) dots.appendChild(el('i'));
+
+    const btn = el('button', 'tap primary', '按下');
+
+    box.appendChild(track);
+    box.appendChild(dots);
+    box.appendChild(btn);
+    host.appendChild(box);
+
+    function paintZone() {
+      zone.style.width = win + '%';
+      zone.style.left = (50 - win / 2) + '%';
+    }
+    paintZone();
+
+    function loop(t) {
+      if (!last) last = t;
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      pos += dir * speed * dt;
+      if (pos >= 100) { pos = 100; dir = -1; }
+      if (pos <= 0) { pos = 0; dir = 1; }
+      knob.style.left = pos + '%';
+      game.raf = requestAnimationFrame(loop);
+    }
+    game.raf = requestAnimationFrame(loop);
+
+    btn.addEventListener('click', () => {
+      if (performance.now() < lockUntil) return;
+      if (Math.abs(pos - 50) <= win / 2) {
+        hits++;
+        lockUntil = performance.now() + 160;
+        dots.children[hits - 1].classList.add('on');
+        if (hits >= mech.hits) {
+          stopRaf();
+          hint('稳');
+          done();
+          return;
+        }
+        win = Math.max(6, win * 0.75);
+        speed = speed * 1.15;
+        paintZone();
+        hint('还差 ' + (mech.hits - hits) + ' 次');
+      } else {
+        game.mistakes++;
+        // 有代价：点空 → 这一盏灯从第一下重来（否则一关零风险，等于白送）
+        if (hits > 0) {
+          hits = 0;
+          win = WIN0; speed = SPEED0;
+          paintZone();
+          for (const d of dots.children) d.classList.remove('on');
+          hint(pos < 50 ? '早了——从头来' : '晚了——从头来', true);
+        } else {
+          hint(pos < 50 ? '早了' : '晚了', true);
+        }
+        clearTimeout(warnTimer);
+        warnTimer = setTimeout(() => hint(''), 700);
+      }
+    });
+    hint('在亮的那一段按下');
+    return {
+      destroy() { stopRaf(); clearTimeout(warnTimer); },
+      rotate() {},
+    };
+  }
+
+  /* ---------- 按钮 ---------- */
+  $('btnRot').addEventListener('click', () => {
+    if (game.ctl && game.ctl.rotate) game.ctl.rotate();
+  });
+  $('btnRestart').addEventListener('click', () => startLevel(game.idx));
+  $('btnNext').addEventListener('click', () => {
+    if (game.idx + 1 < LEVELS.length) startLevel(game.idx + 1);
+    else startLevel(0);
+  });
+
+  /* ---------- 启动 ---------- */
+  const saved = parseInt(localStorage.getItem(SAVE_KEY) || '0', 10);
+  const start = isNaN(saved) || saved < 0 || saved >= LEVELS.length ? 0 : saved;
+  startLevel(start);
+})();
+</script>
+</body>
+</html>

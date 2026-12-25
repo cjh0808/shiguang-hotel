@@ -50,6 +50,17 @@ node tools/independent_check.mjs   # 独立复核：装箱可解性（不用引�
 node tools/gen/score.mjs ch5       # 难度曲线（峰值/末关缓冲）
 ```
 
+## 正式部署（GitHub Pages）
+
+仓库根目录的 `index.html` 是一个 0 秒跳转页，指向 `game/`，所以 **Pages 用「Deploy from a branch → main → / (root)」就能直接玩**，不需要 Actions：
+
+1. 在 GitHub 建一个 **public** 仓库（Pages 免费版只支持 public），建空仓库，不要勾 README。
+2. 本仓库加远端并推送：`git remote add origin <仓库地址>` → `git push -u origin main`
+3. 仓库 Settings → Pages → Source 选 `Deploy from a branch`，Branch 选 `main`、目录选 `/ (root)` → Save。
+4. 等 1~2 分钟，地址是 `https://<你的用户名>.github.io/<仓库名>/`（会跳到 `…/game/`）。
+
+> 注意：`docs/` 里有设计文档与迭代记录，**比赛材料公开没问题**；但别把 vault 的私人内容、真实住址证件放进这个仓库。
+
 ## 规则
 - 代码我写，git 我管；你出思路和验收。
 - 完成标准 = 测试跑过 + AI 互审（外派 codebuddy）+ 你听报告 + 文档齐。

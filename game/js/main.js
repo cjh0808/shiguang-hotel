@@ -457,8 +457,9 @@
     const all = registry();
     const wrap = UI.el('div', 'screen finale-screen');
     const card = UI.el('div', 'result-card finale-card');
-    card.appendChild(UI.el('h2', null, '拾光旅馆 · 天亮了'));
-    card.appendChild(UI.el('p', null, '你把登记簿收好，钥匙交出去，留了一盏前台灯。出门时他说：「前辈，交给我吧。」'));
+    const fin = SG.FINALE || {};
+    card.appendChild(UI.el('h2', null, fin.title || '拾光旅馆 · 天亮了'));
+    card.appendChild(UI.el('p', null, fin.opener || ''));
     const deck = UI.el('div', 'memory-deck');
     all.forEach((entry) => {
       const c = entry.chapter.card;
@@ -469,7 +470,7 @@
       deck.appendChild(item);
     });
     card.appendChild(deck);
-    card.appendChild(UI.el('p', 'finale-note', '五章走完。旅馆还在营业，只是换了一个人守夜。'));
+    card.appendChild(UI.el('p', 'finale-note', fin.note || ''));
     const back = UI.el('button', 'primary big', '回到选关');
     back.type = 'button';
     back.addEventListener('click', showSelect);

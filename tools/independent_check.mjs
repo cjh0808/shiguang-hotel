@@ -5,6 +5,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 await import('../game/data/ch1.js');
+await import('../game/data/ch2.js');
+await import('../game/data/chapters.js');
 const SG = globalThis.SG;
 const CH1 = SG.CH1;
 const PROTO = require('./prototype/levels.js');
@@ -83,23 +85,33 @@ for (const lv of CH1.levels) {
 }
 console.log(`[数据同源] 关卡数 ${CH1.levels.length}（应为 10），不一致 ${bad} 处；文案有意修订：${[...TEXT_REVISED].join(', ')}`);
 
+const CHAPTERS = SG.Chapters.list;
 let packs = 0;
-for (const lv of CH1.levels) {
-  const stages = lv.mech.type === 'combo' ? lv.mech.stages : [lv.mech];
-  stages.forEach((st, si) => {
-    if (st.type !== 'pack') return;
-    packs++;
-    const tag = `${lv.id}${si ? '·stage' + (si + 1) : ''}`;
-    const withRot = solvePack(st, { allowRotate: true });
-    const noRot = solvePack(st, { allowRotate: false });
-    const itemArea = st.items.reduce((s, it) => s + it.shape.length, 0);
-    const blockedArea = (st.blocked || []).length;
-    const free = st.cols * st.rows - blockedArea - itemArea;
-    const ok = withRot && !noRot && free >= 1 && free <= 2;
-    console.log(`${ok ? 'OK  ' : 'FAIL'} ${tag} [${st.cols}x${st.rows}] 件${st.items.length} 死${blockedArea} 可用空格${free} 可解:${withRot} 只许初始朝向可解:${noRot}`);
-    if (!ok) bad++;
-  });
+for (const ch of CHAPTERS) {
+  const data = SG[ch.source];
+  if (!data || !Array.isArray(data.levels)) {
+    console.log(`[FAIL] 章节 ${ch.id} 缺少关卡数据（${ch.source}）`);
+    bad++;
+    continue;
+  }
+  console.log(`[章节 ${ch.id}] ${data.levels.length} 关（第 ${ch.num} 章 · ${ch.title}）`);
+  for (const lv of data.levels) {
+    const stages = lv.mech.type === 'combo' ? lv.mech.stages : [lv.mech];
+    stages.forEach((st, si) => {
+      if (st.type !== 'pack') return;
+      packs++;
+      const tag = `${lv.id}${si ? '·stage' + (si + 1) : ''}`;
+      const withRot = solvePack(st, { allowRotate: true });
+      const noRot = solvePack(st, { allowRotate: false });
+      const itemArea = st.items.reduce((s, it) => s + it.shape.length, 0);
+      const blockedArea = (st.blocked || []).length;
+      const free = st.cols * st.rows - blockedArea - itemArea;
+      const ok = withRot && !noRot && free >= 1 && free <= 2;
+      console.log(`${ok ? 'OK  ' : 'FAIL'} ${tag} [${st.cols}x${st.rows}] 件${st.items.length} 死${blockedArea} 可用空格${free} 可解:${withRot} 只许初始朝向可解:${noRot}`);
+      if (!ok) bad++;
+    });
+  }
 }
-console.log(`[装箱复核] ${packs} 段（应为 6），问题 ${bad} 处`);
+console.log(`[装箱复核] ${CHAPTERS.length} 章 ${packs} 段，问题 ${bad} 处`);
 console.log(bad === 0 ? 'INDEPENDENT OK' : 'INDEPENDENT FAILED');
 process.exit(bad === 0 ? 0 : 1);

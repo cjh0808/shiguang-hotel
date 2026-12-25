@@ -19,6 +19,20 @@
     },
   ];
 
+  /* gen:ch2:start */
+  CHAPTERS.push({
+    id: 'ch2',
+    num: 2,
+    title: '302 的客人',
+    source: 'CH2',
+    card: {
+      id: 'ch2-memory',
+      title: '回忆卡 · 两只杯子',
+      text: '第 2 章通关纪念：302 的柜子最底下，压着两只杯子。',
+    },
+  });
+  /* gen:ch2:end */
+
   /* 展平成全局关卡序列：每个元素 { level, chapter, chapterIndex, globalIndex } */
   function flatten() {
     const out = [];

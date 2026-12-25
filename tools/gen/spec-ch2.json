@@ -1,0 +1,164 @@
+{
+  "chapter": "ch2",
+  "num": 2,
+  "title": "302 的客人",
+  "card": {
+    "id": "ch2-memory",
+    "title": "回忆卡 · 两只杯子",
+    "text": "第 2 章通关纪念：302 的柜子最底下，压着两只杯子。"
+  },
+  "levels": [
+    {
+      "id": "2-1",
+      "name": "换床单",
+      "prompt": "302 的床单要换，柜子里只剩这几件。",
+      "win": "换好了。枕头上有个凹痕——像有人整夜没动过。",
+      "mech": { "type": "pack", "cols": 4, "rows": 3, "items": 3, "dead": 2, "mustRotate": 2, "free": 1, "deadStyle": "center", "seed": 22 }
+    },
+    {
+      "id": "2-2",
+      "name": "送水与两只杯子",
+      "prompt": "送一壶水，和两只杯子。",
+      "win": "两只杯子摆好了。可客人只要了一壶水。",
+      "mech": { "type": "pack", "cols": 4, "rows": 4, "items": 3, "dead": 2, "mustRotate": 2, "free": 1, "deadStyle": "center", "seed": 21 }
+    },
+    {
+      "id": "2-3",
+      "name": "敲门流程",
+      "prompt": "站到门口，把该做的按顺序做完。",
+      "win": "门开了条缝。里面没有脚步声，只有水声。",
+      "mech": {
+        "type": "seq",
+        "buttons": 6,
+        "correct": 4,
+        "traps": 2,
+        "shuffleSeed": 23,
+        "steps": [
+          { "id": "knock", "label": "敲两下门", "kind": "ok" },
+          { "id": "wait", "label": "等三秒", "kind": "ok" },
+          { "id": "say", "label": "说「客房服务」", "kind": "ok" },
+          { "id": "swipe", "label": "刷卡进门", "kind": "ok" },
+          { "id": "card-first", "label": "直接刷卡", "kind": "trap" },
+          { "id": "push", "label": "用力推门", "kind": "trap" }
+        ]
+      }
+    },
+    {
+      "id": "2-4",
+      "name": "走廊地灯",
+      "prompt": "走廊灯坏了一半，客人回来前得试亮。",
+      "win": "灯一盏盏亮起来，走廊尽头还是空着。",
+      "mech": { "type": "timing", "hits": 2, "windowPct": 15, "speed": 30, "seed": 24 }
+    },
+    {
+      "id": "2-5",
+      "name": "收拾房间",
+      "prompt": "客人出门了。桌、椅、窗台的散件都收进柜子。",
+      "win": "收拾完，椅子像是刚被人坐过，还是温的。",
+      "mech": { "type": "pack", "cols": 5, "rows": 4, "items": 4, "dead": 3, "mustRotate": 2, "free": 1, "deadStyle": "center", "seed": 25 }
+    },
+    {
+      "id": "2-6",
+      "name": "查房清单",
+      "prompt": "查房照单子来，顺序错了要扣分。",
+      "win": "单子打完了。浴巾是湿的，可客人说没洗过澡。",
+      "mech": {
+        "type": "seq",
+        "buttons": 6,
+        "correct": 4,
+        "traps": 2,
+        "shuffleSeed": 26,
+        "steps": [
+          { "id": "window", "label": "开窗通风", "kind": "ok" },
+          { "id": "towel", "label": "换毛巾", "kind": "ok" },
+          { "id": "wipe", "label": "擦桌面", "kind": "ok" },
+          { "id": "leave", "label": "关灯退出", "kind": "ok" },
+          { "id": "light-first", "label": "先关灯再干活", "kind": "trap" },
+          { "id": "move-guest", "label": "把客人的东西挪位置", "kind": "trap" }
+        ]
+      }
+    },
+    {
+      "id": "2-7",
+      "name": "半夜的脚步",
+      "prompt": "走廊尽头有人回来。灯要一盏一盏亮。",
+      "win": "脚步停在 302 门口，又往回走了。",
+      "mech": { "type": "timing", "hits": 3, "windowPct": 14, "speed": 30, "seed": 27 }
+    },
+    {
+      "id": "2-8",
+      "name": "送洗衣房",
+      "prompt": "换下的布草送洗衣房：先分开，再装车。",
+      "win": "推车满了。白布草里混着一只不属于旅馆的杯垫。",
+      "mech": {
+        "type": "combo",
+        "stages": [
+          {
+            "type": "seq",
+            "buttons": 6,
+            "correct": 4,
+            "traps": 2,
+            "shuffleSeed": 281,
+            "steps": [
+              { "id": "white", "label": "白布草", "kind": "ok" },
+              { "id": "color", "label": "彩布草", "kind": "ok" },
+              { "id": "towel", "label": "毛巾", "kind": "ok" },
+              { "id": "uniform", "label": "制服", "kind": "ok" },
+              { "id": "towel-first", "label": "先塞毛巾", "kind": "trap" },
+              { "id": "mix", "label": "把制服混进白的", "kind": "trap" }
+            ]
+          },
+          {
+            "type": "pack",
+            "cols": 4,
+            "rows": 4,
+            "items": 4,
+            "dead": 3,
+            "mustRotate": 2,
+            "free": 1,
+            "deadStyle": "center",
+            "seed": 282,
+            "prompt": "布草分好了。推车只剩这点地方，全都得装进去。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2-9",
+      "name": "水管的回声",
+      "prompt": "302 的水管在响。先修，再等水压稳住。",
+      "win": "水压稳了。管道里传来很轻的一声，像有人敲门。",
+      "mech": {
+        "type": "combo",
+        "stages": [
+          {
+            "type": "pack",
+            "cols": 4,
+            "rows": 4,
+            "items": 4,
+            "dead": 3,
+            "mustRotate": 2,
+            "free": 1,
+            "deadStyle": "center",
+            "seed": 291
+          },
+          {
+            "type": "timing",
+            "hits": 3,
+            "windowPct": 13,
+            "speed": 32,
+            "seed": 292,
+            "prompt": "管道修好了。水压表在抖——等它稳。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2-10",
+      "name": "交班",
+      "prompt": "交班前，把前台收拾干净。",
+      "win": "柜子最底下压着两只杯子——一只杯沿有口红印。",
+      "mech": { "type": "pack", "cols": 3, "rows": 3, "items": 2, "dead": 1, "mustRotate": 1, "free": 1, "deadStyle": "corner", "seed": 210 }
+    }
+  ]
+}

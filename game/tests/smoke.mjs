@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import '../data/ch1.js';
+import '../data/ch2.js';
 import '../data/chapters.js';
 import '../js/engine-pack.js';
 import '../js/engine-seq.js';
@@ -15,6 +16,8 @@ const SG = globalThis.SG;
 const { EnginePack, EngineSeq, EngineTiming, Store, Chapters } = SG;
 const ENTRIES = Chapters.all();
 const LEVELS = ENTRIES.map((e) => e.level);
+const FIRST_ID = LEVELS[0].id;
+const SECOND_ID = LEVELS[1].id;
 
 function collect(type) {
   const out = [];
@@ -67,26 +70,31 @@ function findSolution(st) {
 }
 
 try {
-  /* 1. 数据完整性 + 章节注册表 */
-  assert.strictEqual(LEVELS.length, 10, '第 1 章应有 10 关');
+  /* 1. 数据完整性 + 章节注册表（多章通用：遍历注册表，不写死章号/关数） */
   assert.strictEqual(ENTRIES.length, LEVELS.length, '注册表展平结果与关卡数不一致');
   ENTRIES.forEach((e, i) => {
     assert.strictEqual(e.globalIndex, i, 'globalIndex 应按全局顺序递增');
   });
   assert.ok(Chapters.list.length >= 1, '至少要有一个章节');
   assert.ok(Chapters.chapterOf('ch1'), 'chapterOf 应能查到 ch1');
-  LEVELS.forEach((lv, i) => {
-    assert.strictEqual(lv.id, '1-' + (i + 1), '关卡 id 不连续: ' + lv.id);
-    for (const k of ['name', 'prompt', 'win']) {
-      assert.ok(typeof lv[k] === 'string' && lv[k].length > 0, lv.id + ' 缺少 ' + k);
-    }
-    assert.ok(lv.win.length <= 40, lv.id + ' 结算文案超过 40 字（04 §6 约定）: ' + lv.win.length);
-    assert.ok(lv.mech && typeof lv.mech.type === 'string', lv.id + ' 缺少 mech');
-    if (lv.mech.type === 'combo') {
-      assert.ok(Array.isArray(lv.mech.stages) && lv.mech.stages.length === 2, lv.id + ' 组合关应有 2 段');
-      assert.ok(lv.mech.stages[1].prompt, lv.id + ' 组合关第 2 段应有 stage prompt');
-    }
-  });
+  for (const ch of Chapters.list) {
+    const data = SG[ch.source];
+    assert.ok(data && Array.isArray(data.levels) && data.levels.length > 0, ch.id + ' 缺少章节关卡数据');
+    const chEntries = ENTRIES.filter((e) => e.chapter.id === ch.id);
+    assert.strictEqual(chEntries.length, data.levels.length, ch.id + ' 注册表展平关数与该章关卡数不一致');
+    data.levels.forEach((lv, i) => {
+      assert.strictEqual(lv.id, ch.num + '-' + (i + 1), '关卡 id 不连续: ' + lv.id);
+      for (const k of ['name', 'prompt', 'win']) {
+        assert.ok(typeof lv[k] === 'string' && lv[k].length > 0, lv.id + ' 缺少 ' + k);
+      }
+      assert.ok(lv.win.length <= 40, lv.id + ' 结算文案超过 40 字（04 §6 约定）: ' + lv.win.length);
+      assert.ok(lv.mech && typeof lv.mech.type === 'string', lv.id + ' 缺少 mech');
+      if (lv.mech.type === 'combo') {
+        assert.ok(Array.isArray(lv.mech.stages) && lv.mech.stages.length === 2, lv.id + ' 组合关应有 2 段');
+        assert.ok(lv.mech.stages[1].prompt, lv.id + ' 组合关第 2 段应有 stage prompt');
+      }
+    });
+  }
   for (const { st, tag } of packBoards()) {
     const free = EnginePack.freeCells(st);
     assert.ok(free === 1 || free === 2, tag + ' 可用空格=' + free + '，应为 1 或 2');
@@ -95,6 +103,18 @@ try {
     assert.ok(st.items.length > 0, tag + ' 没有物件');
     for (const [x, y] of st.blocked || []) {
       assert.ok(x >= 0 && y >= 0 && x < st.cols && y < st.rows, tag + ' 死格越界');
+    }
+    if (st.deadStyle === 'center') {
+      assert.ok(
+        (st.blocked || []).some(([x, y]) => x > 0 && x < st.cols - 1 && y > 0 && y < st.rows - 1),
+        tag + ' center 风格应至少有一个非边界死格'
+      );
+    }
+    if (st.deadStyle === 'corner') {
+      assert.ok(
+        (st.blocked || []).every(([x, y]) => x === 0 || x === st.cols - 1 || y === 0 || y === st.rows - 1),
+        tag + ' corner 风格死格应全部贴边'
+      );
     }
   }
   console.log('[1/8] 数据完整性 OK');
@@ -257,24 +277,25 @@ try {
   let loaded = store.loadSave();
   assert.strictEqual(loaded.reset, false, '空存档不应提示重置');
   assert.deepStrictEqual(loaded.save, { version: 1, unlocked: 1, cleared: [], cards: [], best: {} });
-  const CARD = Chapters.chapterOf('ch1').card;
-  let save = store.recordClear(loaded.save, '1-1', {
-    levelIndex: 1, totalLevels: 10, timeMs: 16000, retries: 0, card: CARD,
+  const CARD = ENTRIES[0].chapter.card;
+  const TOTAL = ENTRIES.length;
+  let save = store.recordClear(loaded.save, FIRST_ID, {
+    levelIndex: 1, totalLevels: TOTAL, timeMs: 16000, retries: 0, card: CARD,
   });
   store.saveSave(save);
-  assert.strictEqual(save.unlocked, 2, '通关 1-1 后 unlocked 应为 2');
-  assert.ok(save.cleared.includes('1-1'), 'cleared 应含 1-1');
-  assert.deepStrictEqual(save.best['1-1'], { timeMs: 16000, retries: 0 });
+  assert.strictEqual(save.unlocked, 2, '通关 ' + FIRST_ID + ' 后 unlocked 应为 2');
+  assert.ok(save.cleared.includes(FIRST_ID), 'cleared 应含 ' + FIRST_ID);
+  assert.deepStrictEqual(save.best[FIRST_ID], { timeMs: 16000, retries: 0 });
 
   const reloaded = Store.createStore(mem).loadSave();
   assert.strictEqual(reloaded.reset, false);
   assert.strictEqual(reloaded.save.unlocked, 2);
-  assert.deepStrictEqual(reloaded.save.cleared, ['1-1']);
+  assert.deepStrictEqual(reloaded.save.cleared, [FIRST_ID]);
 
-  save = store.recordClear(reloaded.save, '1-1', { levelIndex: 1, totalLevels: 10, timeMs: 12000, retries: 1, card: CARD });
+  save = store.recordClear(reloaded.save, FIRST_ID, { levelIndex: 1, totalLevels: TOTAL, timeMs: 12000, retries: 1, card: CARD });
   assert.strictEqual(save.cleared.length, 1, '重复通关不应重复计数');
   assert.strictEqual(save.unlocked, 2, '重复通关不应继续加解锁');
-  assert.deepStrictEqual(save.best['1-1'], { timeMs: 12000, retries: 1 });
+  assert.deepStrictEqual(save.best[FIRST_ID], { timeMs: 12000, retries: 1 });
 
   const badMem = Store.createMemoryStorage();
   badMem.setItem(Store.SAVE_KEY, '{oops');
@@ -284,17 +305,20 @@ try {
   assert.strictEqual(badLoaded.save.unlocked, 1);
 
   const verMem = Store.createMemoryStorage();
-  verMem.setItem(Store.SAVE_KEY, JSON.stringify({ version: 2, unlocked: 5, cleared: ['1-1'], cards: [], best: {} }));
+  verMem.setItem(Store.SAVE_KEY, JSON.stringify({ version: 2, unlocked: 5, cleared: [FIRST_ID], cards: [], best: {} }));
   const verLoaded = Store.createStore(verMem).loadSave();
   assert.strictEqual(verLoaded.reset, true, '版本不兼容应重置');
   assert.strictEqual(verLoaded.save.unlocked, 1);
 
   let allSave = { version: 1, unlocked: 1, cleared: [], cards: [], best: {} };
-  for (let i = 1; i <= 10; i++) {
-    allSave = store.recordClear(allSave, '1-' + i, { levelIndex: i, totalLevels: 10, timeMs: 1000 * i, retries: 0, card: CARD });
-  }
-  assert.ok(allSave.cards.includes(CARD.id), '10 关全清后应写入回忆卡');
-  assert.strictEqual(allSave.unlocked, 10, '通关 1-10 后 unlocked 应封顶 10');
+  ENTRIES.forEach((e, i) => {
+    allSave = store.recordClear(allSave, e.level.id, {
+      levelIndex: i + 1, totalLevels: TOTAL, timeMs: 1000 * (i + 1), retries: 0, card: e.chapter.card,
+    });
+  });
+  const lastCard = ENTRIES[ENTRIES.length - 1].chapter.card;
+  assert.ok(allSave.cards.includes(lastCard.id), '全部关卡全清后应写入回忆卡');
+  assert.strictEqual(allSave.unlocked, TOTAL, '通关最后一关后 unlocked 应封顶');
 
   const defStore = Store.createStore();
   assert.strictEqual(defStore.loadSave().save.unlocked, 1, 'Node 下默认存储应降级为内存');
@@ -304,9 +328,9 @@ try {
   /* 8. 埋点（含环形上限与写失败不炸） */
   const tMem = Store.createMemoryStorage();
   const tStore = Store.createStore(tMem);
-  const e1 = tStore.beginAttempt('1-1', 1000);
+  const e1 = tStore.beginAttempt(FIRST_ID, 1000);
   assert.deepStrictEqual(e1, {
-    levelId: '1-1',
+    levelId: FIRST_ID,
     attemptNo: 1,
     enterTs: 1000,
     exitTs: null,
@@ -331,13 +355,13 @@ try {
   assert.strictEqual(tel[0].wrongTaps, 3);
   assert.strictEqual(tel[0].restarts, 1);
 
-  const e2 = tStore.beginAttempt('1-1', 6000);
+  const e2 = tStore.beginAttempt(FIRST_ID, 6000);
   assert.strictEqual(e2.attemptNo, 2, '再次进关 attemptNo 应递增');
   assert.strictEqual(tStore.loadTelemetry().length, 2);
   const exported = JSON.parse(tStore.exportTelemetry());
   assert.ok(Array.isArray(exported) && exported.length === 2, '导出内容应为埋点数组');
 
-  for (let i = 0; i < Store.TELEMETRY_LIMIT + 20; i++) tStore.beginAttempt('1-2', 10000 + i);
+  for (let i = 0; i < Store.TELEMETRY_LIMIT + 20; i++) tStore.beginAttempt(SECOND_ID, 10000 + i);
   assert.strictEqual(tStore.loadTelemetry().length, Store.TELEMETRY_LIMIT, '埋点应封顶在 TELEMETRY_LIMIT');
 
   const throwingMem = Store.createMemoryStorage();
@@ -353,13 +377,13 @@ try {
     },
   };
   const failStore = Store.createStore(failing);
-  failStore.beginAttempt('1-3', 1);
-  failStore.endAttempt({ levelId: '1-3', attemptNo: 1, enterTs: 1 }, { completed: true });
+  failStore.beginAttempt(FIRST_ID, 1);
+  failStore.endAttempt({ levelId: FIRST_ID, attemptNo: 1, enterTs: 1 }, { completed: true });
   assert.ok(true, '写存储失败不应抛到上层');
   console.log('[8/8] 埋点 OK');
 
   /* 附加：确认交付文件存在 */
-  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/chapters.js']) {
+  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/ch2.js', '../data/chapters.js']) {
     const url = new URL(rel, import.meta.url);
     assert.ok(fs.existsSync(url), '缺少文件 ' + rel);
   }

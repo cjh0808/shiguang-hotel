@@ -3,6 +3,7 @@
 // Phone: http://<your-lan-ip>:<port>
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,5 +38,15 @@ http.createServer((req, res) => {
     }).end(buf);
   });
 }).listen(port, () => {
-  console.log('serving ' + root + ' on http://0.0.0.0:' + port);
+  const nets = os.networkInterfaces();
+  const lan = [];
+  Object.keys(nets).forEach((name) => {
+    (nets[name] || []).forEach((n) => {
+      if (n.family === 'IPv4' && !n.internal) lan.push(n.address + '  (' + name + ')');
+    });
+  });
+  console.log('serving ' + root);
+  console.log('  local:  http://127.0.0.1:' + port + '/');
+  lan.forEach((a) => console.log('  lan:    http://' + a.split('  ')[0] + ':' + port + '/   ' + a.split('  ')[1]));
+  if (!lan.length) console.log('  lan:    (no IPv4 interface found)');
 });

@@ -1,0 +1,21 @@
+# 构建产物与临时文件
+dist/
+build/
+*.zip
+*.tmp
+
+# 依赖（如后续引入）
+node_modules/
+
+# 临时区
+.tmp/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# 日志
+*.log

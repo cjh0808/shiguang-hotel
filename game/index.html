@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>拾光旅馆</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="screen-flash" aria-hidden="true"></div>
+<div id="rotate-overlay" aria-hidden="true">请竖持手机</div>
+
+<!-- 为保证 file:// 直接双击可用（Chromium 禁止 file:// 加载外部 ES module），
+     逻辑文件以经典脚本加载并挂到 globalThis.SG；入口使用内联 <script type="module">。 -->
+<script src="data/ch1.js"></script>
+<script src="js/engine-pack.js"></script>
+<script src="js/engine-seq.js"></script>
+<script src="js/engine-timing.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+<script type="module">
+  globalThis.SG.Main.boot();
+</script>
+</body>
+</html>

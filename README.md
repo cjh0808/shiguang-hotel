@@ -33,10 +33,13 @@ node tools/serve.mjs 8080
 
 ```bash
 # 3) 起一条临时公网隧道（无需账号），命令行会打印一个 https 地址
-ssh -T -o StrictHostKeyChecking=no -R 80:127.0.0.1:8080 serveo.net
+ssh -T -o StrictHostKeyChecking=no -R 80:127.0.0.1:8080 nokey@localhost.run
 
-# 注意：localhost.run / cloudflared 的免账号隧道在校园网下会 502/429；
-# 本机唯一的坑是 IPv6 —— 转发目标必须写 127.0.0.1，不能写 localhost。
+# 注意 1：转发目标必须写 127.0.0.1，不能写 localhost —— localhost 解析到 IPv6 ::1，
+#         Node 只听 IPv4，隧道端就会回 502（本机实测踩过）。
+# 注意 2：serveo.net 的匿名隧道只有 10 分钟，过时就断；localhost.run 的匿名域名会轮换，
+#         但连接可以一直开着，适合试玩期间用。
+# 注意 3：cloudflared 免账号 quick tunnel 在本机回 429（已下载在 D:\下载收件箱，没成功）。
 ```
 
 自检（三件套，提交前必跑）：

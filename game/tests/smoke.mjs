@@ -1,95 +1,156 @@
 /* 骨架逻辑冒烟测试：node game/tests/smoke.mjs
  * 仅使用 node:assert / node:fs，无第三方依赖。
+ * 覆盖：数据完整性、装箱可解性/必须旋转、拖拽吸附与 isSolved、顺序逻辑、时机（冷却+收紧）、存档、埋点、章节注册表。
  */
 import assert from 'node:assert';
 import fs from 'node:fs';
 import '../data/ch1.js';
+import '../data/chapters.js';
 import '../js/engine-pack.js';
 import '../js/engine-seq.js';
 import '../js/engine-timing.js';
 import '../js/store.js';
 
 const SG = globalThis.SG;
-const { CH1, EnginePack, EngineSeq, EngineTiming, Store } = SG;
-const LEVELS = CH1.levels;
+const { EnginePack, EngineSeq, EngineTiming, Store, Chapters } = SG;
+const ENTRIES = Chapters.all();
+const LEVELS = ENTRIES.map((e) => e.level);
 
-function packBoards() {
+function collect(type) {
   const out = [];
   for (const lv of LEVELS) {
     const stages = lv.mech.type === 'combo' ? lv.mech.stages : [lv.mech];
     stages.forEach((st, si) => {
-      if (st.type === 'pack') {
-        out.push({ lv, st, tag: lv.id + (si ? '·stage' + (si + 1) : '') });
-      }
+      if (st.type === type) out.push({ lv, st, tag: lv.id + (si ? '·stage' + (si + 1) : '') });
     });
   }
   return out;
 }
+const packBoards = () => collect('pack');
+const seqStages = () => collect('seq');
+const timingStages = () => collect('timing');
 
-function seqStages() {
+/* 用引擎自带的求解器找一组解（drag 断言要用它构造合法落位） */
+function findSolution(st) {
+  const items = st.items;
+  const ors = items.map((it) => EnginePack.orientations(it.shape));
+  /* orientations 是按逆时针枚举的集合；UI 的 rot 是 rotateShape 的顺时针次数，
+     这里把每个朝向换算成对应的顺时针次数，否则解会被 isSolved 判为非法 */
+  const rotTimes = items.map((it) => ors[items.indexOf(it)].map((o) => {
+    for (let r = 0; r < 4; r++) {
+      if (EnginePack.sig(EnginePack.rotateShape(it.shape, r)) === EnginePack.sig(o)) return r;
+    }
+    throw new Error('朝向找不到顺时针次数');
+  }));
+  const occ = new Set((st.blocked || []).map(([x, y]) => EnginePack.key(x, y)));
   const out = [];
-  for (const lv of LEVELS) {
-    const stages = lv.mech.type === 'combo' ? lv.mech.stages : [lv.mech];
-    stages.forEach((st, si) => {
-      if (st.type === 'seq') {
-        out.push({ lv, st, tag: lv.id + (si ? '·stage' + (si + 1) : '') });
+  function rec(i) {
+    if (i === items.length) return true;
+    for (let oi = 0; oi < ors[i].length; oi++) {
+      const shape = ors[i][oi];
+      const rot = rotTimes[i][oi];
+      const bb = EnginePack.bbox(shape);
+      for (let y = 0; y + bb.h <= st.rows; y++) {
+        for (let x = 0; x + bb.w <= st.cols; x++) {
+          if (!EnginePack.canPlace(st, shape, x, y, occ)) continue;
+          const cells = EnginePack.placeCells(shape, x, y).map(([cx, cy]) => EnginePack.key(cx, cy));
+          cells.forEach((k) => occ.add(k));
+          out[i] = { x, y, rot };
+          if (rec(i + 1)) return true;
+          cells.forEach((k) => occ.delete(k));
+        }
       }
-    });
+    }
+    return false;
   }
-  return out;
-}
-
-function timingStages() {
-  const out = [];
-  for (const lv of LEVELS) {
-    const stages = lv.mech.type === 'combo' ? lv.mech.stages : [lv.mech];
-    stages.forEach((st, si) => {
-      if (st.type === 'timing') {
-        out.push({ lv, st, tag: lv.id + (si ? '·stage' + (si + 1) : '') });
-      }
-    });
-  }
-  return out;
+  return rec(0) ? out : null;
 }
 
 try {
-  /* 1. 数据完整性 */
+  /* 1. 数据完整性 + 章节注册表 */
   assert.strictEqual(LEVELS.length, 10, '第 1 章应有 10 关');
+  assert.strictEqual(ENTRIES.length, LEVELS.length, '注册表展平结果与关卡数不一致');
+  ENTRIES.forEach((e, i) => {
+    assert.strictEqual(e.globalIndex, i, 'globalIndex 应按全局顺序递增');
+  });
+  assert.ok(Chapters.list.length >= 1, '至少要有一个章节');
+  assert.ok(Chapters.chapterOf('ch1'), 'chapterOf 应能查到 ch1');
   LEVELS.forEach((lv, i) => {
     assert.strictEqual(lv.id, '1-' + (i + 1), '关卡 id 不连续: ' + lv.id);
     for (const k of ['name', 'prompt', 'win']) {
       assert.ok(typeof lv[k] === 'string' && lv[k].length > 0, lv.id + ' 缺少 ' + k);
     }
+    assert.ok(lv.win.length <= 40, lv.id + ' 结算文案超过 40 字（04 §6 约定）: ' + lv.win.length);
     assert.ok(lv.mech && typeof lv.mech.type === 'string', lv.id + ' 缺少 mech');
     if (lv.mech.type === 'combo') {
       assert.ok(Array.isArray(lv.mech.stages) && lv.mech.stages.length === 2, lv.id + ' 组合关应有 2 段');
+      assert.ok(lv.mech.stages[1].prompt, lv.id + ' 组合关第 2 段应有 stage prompt');
     }
   });
   for (const { st, tag } of packBoards()) {
     const free = EnginePack.freeCells(st);
     assert.ok(free === 1 || free === 2, tag + ' 可用空格=' + free + '，应为 1 或 2');
+    const blockedCount = (st.blocked || []).length;
+    assert.ok(blockedCount >= 1 && blockedCount <= 3, tag + ' 死格应 1~3 个，实际 ' + blockedCount);
     assert.ok(st.items.length > 0, tag + ' 没有物件');
     for (const [x, y] of st.blocked || []) {
       assert.ok(x >= 0 && y >= 0 && x < st.cols && y < st.rows, tag + ' 死格越界');
     }
   }
-  console.log('[1/7] 数据完整性 OK');
+  console.log('[1/8] 数据完整性 OK');
 
   /* 2. 装箱可解性 */
   for (const { st, tag } of packBoards()) {
     const res = EnginePack.solvePack(st, { canonicalOnly: false });
     assert.ok(res.solutions > 0, tag + ' 装箱无解');
   }
-  console.log('[2/7] 装箱可解性 OK');
+  console.log('[2/8] 装箱可解性 OK');
 
   /* 3. 必须旋转（只许初始朝向必须无解） */
   for (const { st, tag } of packBoards()) {
     const res = EnginePack.solvePack(st, { canonicalOnly: true });
     assert.strictEqual(res.solutions, 0, tag + ' 只许初始朝向也有解（必须旋转约束不成立）');
   }
-  console.log('[3/7] 必须旋转 OK');
+  console.log('[3/8] 必须旋转 OK');
 
-  /* 4. 顺序逻辑 */
+  /* 4. 拖拽手感：解 → isSolved 为真；每件摆到解的位置时 previewForDrag 应吸附到该格 */
+  for (const { st, tag } of packBoards()) {
+    const sol = findSolution(st);
+    assert.ok(sol, tag + ' 没找到解');
+    assert.strictEqual(EnginePack.isSolved(st, sol), true, tag + ' 正解应判通关');
+    assert.strictEqual(EnginePack.isSolved(st, sol.map((p, i) => (i === 0 ? null : p))), false,
+      tag + ' 缺一件不应判通关');
+    sol.forEach((p, i) => {
+      const shape = EnginePack.rotateShape(st.items[i].shape, p.rot);
+      const bb = EnginePack.bbox(shape);
+      const center = { x: p.x + bb.w / 2, y: p.y + bb.h / 2 };
+      const occ = new Set();
+      sol.forEach((q, j) => {
+        if (j === i) return;
+        const s2 = EnginePack.rotateShape(st.items[j].shape, q.rot);
+        for (const [dx, dy] of s2) occ.add(EnginePack.key(q.x + dx, q.y + dy));
+      });
+      const pv = EnginePack.previewForDrag(st, i, p.rot, center, occ, center);
+      assert.strictEqual(pv.snap, true, tag + ' 第 ' + i + ' 件在正解位置应吸附');
+      assert.ok(pv.nearest, tag + ' 第 ' + i + ' 件应找到最近落点');
+      assert.strictEqual(pv.nearest.x, p.x, tag + ' 第 ' + i + ' 件吸附 x 不对');
+      assert.strictEqual(pv.nearest.y, p.y, tag + ' 第 ' + i + ' 件吸附 y 不对');
+    });
+    const off = EnginePack.previewForDrag(st, 0, 0, { x: 999, y: 999 }, new Set(), { x: 999, y: 999 });
+    assert.strictEqual(off.snap, false, tag + ' 离板很远的指针不应吸附');
+  }
+  /* 旋转方向一致性：UI 的 rotateShape 与求解器的 orientations 必须是同一个四向集合 */
+  for (const { st, tag } of packBoards()) {
+    for (const it of st.items) {
+      const uiSet = [0, 1, 2, 3].map((r) => EnginePack.sig(EnginePack.rotateShape(it.shape, r)));
+      const engineSet = EnginePack.orientations(it.shape).map((s) => EnginePack.sig(s));
+      assert.deepStrictEqual([...new Set(uiSet)].sort(), [...new Set(engineSet)].sort(),
+        tag + ' rotateShape 与 orientations 朝向集合不一致');
+    }
+  }
+  console.log('[4/8] 拖拽吸附与 isSolved OK');
+
+  /* 5. 顺序逻辑 */
   for (const { st, tag } of seqStages()) {
     let s = EngineSeq.createSeq(st);
     st.correct.forEach((k, i) => {
@@ -125,38 +186,56 @@ try {
     }
     assert.strictEqual(s.completed, true, tag + ' 错一次后补对仍应通关');
   }
-  console.log('[4/7] 顺序逻辑 OK');
+  console.log('[5/8] 顺序逻辑 OK');
 
-  /* 5. 时机逻辑 */
+  /* 6. 时机逻辑：中心 50、冷却 160ms、命中后收紧 */
   for (const { st, tag } of timingStages()) {
-    const bounds = EngineTiming.windowBounds(st);
+    let bounds = EngineTiming.windowBounds(st);
+    assert.strictEqual(bounds.center, 50, tag + ' 窗口中心应为 50');
     assert.ok(bounds.start >= 0 && bounds.end <= 100 && bounds.end > bounds.start, tag + ' 窗口范围异常');
-    assert.ok(bounds.center > 50 && bounds.center < 100, tag + ' 窗口应在中间偏右');
 
     let s = EngineTiming.createTiming(st);
+    let t = 1000;
     s.pos = 0;
     assert.ok(!EngineTiming.isInWindow(s, s.pos), tag + ' 0 应在窗口外');
-    let r = EngineTiming.tap(s);
+    let r = EngineTiming.tap(s, t);
     assert.strictEqual(r.hit, false, tag + ' 窗口外应判空');
     assert.strictEqual(s.hits, 0, tag + ' 点空后计数应归零');
+    r = EngineTiming.tap(s, t + 10);
+    assert.strictEqual(r.ignored, true, tag + ' 冷却期内的连点应被忽略');
+    assert.strictEqual(s.wrongTaps, 1, tag + ' 冷却期连点不应重复计错');
 
+    t += EngineTiming.LOCK_MS + 1;
     s.pos = (bounds.start + bounds.end) / 2;
-    r = EngineTiming.tap(s);
+    r = EngineTiming.tap(s, t);
     assert.strictEqual(r.hit, true, tag + ' 窗口内应命中');
     assert.strictEqual(s.hits, 1, tag + ' 命中计数不对');
-
+    const w1 = s.windowPct;
+    const v1 = s.speed;
     if (st.hits > 1) {
+      assert.ok(w1 < st.windowPct, tag + ' 命中后窗口应收窄');
+      assert.ok(v1 > st.speed, tag + ' 命中后速度应加快');
+      r = EngineTiming.tap(s, t + 1);
+      assert.strictEqual(r.ignored, true, tag + ' 命中后的连点必须被锁住（骨架 bug 回归点）');
+      assert.strictEqual(s.hits, 1, tag + ' 连点不应累加命中');
+
+      t += EngineTiming.LOCK_MS + 1;
       s.pos = 0;
-      r = EngineTiming.tap(s);
+      r = EngineTiming.tap(s, t);
       assert.strictEqual(r.hit, false, tag + ' 第二次点空应判空');
       assert.strictEqual(s.hits, 0, tag + ' 点空后计数应归零');
-      for (let i = 0; i < st.hits; i++) {
-        s.pos = (bounds.start + bounds.end) / 2;
-        r = EngineTiming.tap(s);
-        assert.strictEqual(r.hit, true, tag + ' 第 ' + (i + 1) + ' 次命中失败');
-        assert.strictEqual(r.completed, i === st.hits - 1, tag + ' 完成标记不对');
+
+      let guard = 0;
+      while (!s.completed && guard++ < 50) {
+        t += EngineTiming.LOCK_MS + 1;
+        const b = EngineTiming.windowBounds(s);
+        s.pos = (b.start + b.end) / 2;
+        r = EngineTiming.tap(s, t);
+        assert.strictEqual(r.hit, true, tag + ' 收紧后再命中失败');
       }
       assert.strictEqual(s.completed, true, tag + ' 命中 ' + st.hits + ' 次后未通关');
+      bounds = EngineTiming.windowBounds(s);
+      assert.ok(bounds.width >= EngineTiming.MIN_WINDOW_PCT, tag + ' 窗口收窄不应低于下限');
     } else {
       assert.strictEqual(r.completed, true, tag + ' hits=1 命中后应通关');
     }
@@ -169,16 +248,20 @@ try {
     assert.ok(b.pos >= 0 && b.pos <= 100, tag + ' 指针越界');
     assert.strictEqual(b.dir, -1, tag + ' 到达 100 后应反向');
   }
-  console.log('[5/7] 时机逻辑 OK');
+  console.log('[6/8] 时机逻辑（冷却 + 收紧）OK');
 
-  /* 6. 存档 */
+  /* 7. 存档 */
   const mem = Store.createMemoryStorage();
-  const st = Store.createStore(mem);
-  let loaded = st.loadSave();
+  const store = Store.createStore(mem);
+  assert.strictEqual(store.persistent, false, '内存存储应标记为不持久');
+  let loaded = store.loadSave();
   assert.strictEqual(loaded.reset, false, '空存档不应提示重置');
   assert.deepStrictEqual(loaded.save, { version: 1, unlocked: 1, cleared: [], cards: [], best: {} });
-  let save = st.recordClear(loaded.save, '1-1', { levelIndex: 1, totalLevels: 10, timeMs: 16000, retries: 0 });
-  st.saveSave(save);
+  const CARD = Chapters.chapterOf('ch1').card;
+  let save = store.recordClear(loaded.save, '1-1', {
+    levelIndex: 1, totalLevels: 10, timeMs: 16000, retries: 0, card: CARD,
+  });
+  store.saveSave(save);
   assert.strictEqual(save.unlocked, 2, '通关 1-1 后 unlocked 应为 2');
   assert.ok(save.cleared.includes('1-1'), 'cleared 应含 1-1');
   assert.deepStrictEqual(save.best['1-1'], { timeMs: 16000, retries: 0 });
@@ -188,7 +271,7 @@ try {
   assert.strictEqual(reloaded.save.unlocked, 2);
   assert.deepStrictEqual(reloaded.save.cleared, ['1-1']);
 
-  save = st.recordClear(reloaded.save, '1-1', { levelIndex: 1, totalLevels: 10, timeMs: 12000, retries: 1 });
+  save = store.recordClear(reloaded.save, '1-1', { levelIndex: 1, totalLevels: 10, timeMs: 12000, retries: 1, card: CARD });
   assert.strictEqual(save.cleared.length, 1, '重复通关不应重复计数');
   assert.strictEqual(save.unlocked, 2, '重复通关不应继续加解锁');
   assert.deepStrictEqual(save.best['1-1'], { timeMs: 12000, retries: 1 });
@@ -208,16 +291,17 @@ try {
 
   let allSave = { version: 1, unlocked: 1, cleared: [], cards: [], best: {} };
   for (let i = 1; i <= 10; i++) {
-    allSave = st.recordClear(allSave, '1-' + i, { levelIndex: i, totalLevels: 10, timeMs: 1000 * i, retries: 0 });
+    allSave = store.recordClear(allSave, '1-' + i, { levelIndex: i, totalLevels: 10, timeMs: 1000 * i, retries: 0, card: CARD });
   }
-  assert.ok(allSave.cards.includes('ch1-memory'), '10 关全清后应写入回忆卡');
+  assert.ok(allSave.cards.includes(CARD.id), '10 关全清后应写入回忆卡');
   assert.strictEqual(allSave.unlocked, 10, '通关 1-10 后 unlocked 应封顶 10');
 
   const defStore = Store.createStore();
   assert.strictEqual(defStore.loadSave().save.unlocked, 1, 'Node 下默认存储应降级为内存');
-  console.log('[6/7] 存档 OK');
+  assert.strictEqual(defStore.persistent, false, 'Node 下应报告不持久');
+  console.log('[7/8] 存档 OK');
 
-  /* 7. 埋点 */
+  /* 8. 埋点（含环形上限与写失败不炸） */
   const tMem = Store.createMemoryStorage();
   const tStore = Store.createStore(tMem);
   const e1 = tStore.beginAttempt('1-1', 1000);
@@ -252,10 +336,30 @@ try {
   assert.strictEqual(tStore.loadTelemetry().length, 2);
   const exported = JSON.parse(tStore.exportTelemetry());
   assert.ok(Array.isArray(exported) && exported.length === 2, '导出内容应为埋点数组');
-  console.log('[7/7] 埋点 OK');
 
-  /* 附加：确认交付文件存在（node:fs 仅用于此检查） */
-  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js']) {
+  for (let i = 0; i < Store.TELEMETRY_LIMIT + 20; i++) tStore.beginAttempt('1-2', 10000 + i);
+  assert.strictEqual(tStore.loadTelemetry().length, Store.TELEMETRY_LIMIT, '埋点应封顶在 TELEMETRY_LIMIT');
+
+  const throwingMem = Store.createMemoryStorage();
+  let calls = 0;
+  const failing = {
+    getItem: (k) => throwingMem.getItem(k),
+    removeItem: (k) => throwingMem.removeItem(k),
+    clear: () => throwingMem.clear(),
+    setItem: () => {
+      calls++;
+      if (calls > 3) throw new Error('QuotaExceededError');
+      return throwingMem.setItem.apply(throwingMem, arguments);
+    },
+  };
+  const failStore = Store.createStore(failing);
+  failStore.beginAttempt('1-3', 1);
+  failStore.endAttempt({ levelId: '1-3', attemptNo: 1, enterTs: 1 }, { completed: true });
+  assert.ok(true, '写存储失败不应抛到上层');
+  console.log('[8/8] 埋点 OK');
+
+  /* 附加：确认交付文件存在 */
+  for (const rel of ['../index.html', '../css/app.css', '../js/main.js', '../js/ui.js', '../data/ch1.js', '../data/chapters.js']) {
     const url = new URL(rel, import.meta.url);
     assert.ok(fs.existsSync(url), '缺少文件 ' + rel);
   }

@@ -28,6 +28,7 @@ body {
   justify-content: center;
   align-items: flex-start;
   overflow-x: hidden;
+  overscroll-behavior: none;
 }
 
 [hidden] {
@@ -37,11 +38,16 @@ body {
 #app {
   width: 100%;
   max-width: 440px;
-  min-height: 100vh;
+  min-height: 100vh; /* 老内核回退 */
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 16px 16px 22px;
+  padding: calc(16px + env(safe-area-inset-top, 0px))
+           calc(16px + env(safe-area-inset-right, 0px))
+           calc(22px + env(safe-area-inset-bottom, 0px))
+           calc(16px + env(safe-area-inset-left, 0px));
   gap: 10px;
+  overflow-y: auto;
 }
 
 button {
@@ -79,6 +85,13 @@ button.big {
 button.small {
   padding: 7px 10px;
   font-size: 12px;
+}
+
+/* 高频小按钮（返回 / 重来 / 旋转）至少留够 44px 的点击高度 */
+button.small,
+.rotate-btn {
+  min-height: 44px;
+  min-width: 44px;
 }
 
 button:disabled {
@@ -490,6 +503,9 @@ button:disabled {
   flex-direction: column;
   gap: 8px;
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto; /* 6 个按钮在小屏 Safari 上放不下时可滚动，最后一颗不会点不到 */
 }
 
 .step {
@@ -674,6 +690,7 @@ button:disabled {
   color: var(--ink);
   align-items: center;
   justify-content: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   font-size: 18px;
   letter-spacing: .12em;
 }

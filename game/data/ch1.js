@@ -57,7 +57,7 @@
         steps: [
           { k: 'sign', label: '关门口的招牌灯' },
           { k: 'front', label: '关前台的顶灯' },
-          { k: 'corr', label: '关走廊的壁灯' },
+          { k: 'corr', label: '把走廊壁灯也全关掉' },
           { k: 'hall', label: '关大堂的吊灯' },
         ],
         correct: ['sign', 'front', 'hall'],
@@ -93,7 +93,7 @@
       mech: {
         type: 'seq',
         steps: [
-          { k: 'rag', label: '拿抹布' },
+          { k: 'rag', label: '先把抽屉一个个拉开找工具' },
           { k: 'power', label: '关总闸' },
           { k: 'stool', label: '搬凳子' },
           { k: 'old', label: '拧下旧灯泡' },
@@ -131,6 +131,7 @@
           },
           {
             type: 'pack', cols: 4, rows: 4,
+            prompt: '看完了。散在柜子上的东西得归回原位——剩下的空格不多了。',
             blocked: [[0, 0], [1, 2], [2, 1]],
             items: [
               { shape: S.l3, color: '#a8563f', label: '便签本' },
@@ -152,6 +153,7 @@
           { type: 'timing', hits: 2, windowPct: 11, speed: 32 },
           {
             type: 'pack', cols: 4, rows: 4,
+            prompt: '章盖下了。柜台剩下的格子只够三件东西，慢慢挪。',
             blocked: [[2, 1], [2, 2], [0, 3]],
             items: [
               { shape: S.l4, color: '#b08968', label: '行李' },
@@ -166,7 +168,7 @@
       id: '1-10',
       name: '交班',
       prompt: '天快亮了。登记簿要塞进保险柜，和那些不该丢的东西放在一起。',
-      win: '你在保险柜最底下摸到撕掉的那一页——背面写着一行字：「这间旅馆，从来不止一位夜班。」',
+      win: '保险柜最底下，撕掉的那一页背面写着：「这间旅馆，从来不止一位夜班。」',
       mech: {
         type: 'pack', cols: 3, rows: 3,
         blocked: [[0, 0]],

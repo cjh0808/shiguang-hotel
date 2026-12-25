@@ -4,10 +4,11 @@
   const SG = root.SG = root.SG || {};
   const SAVE_KEY = 'shiguang.save.v1';
   const TELEMETRY_KEY = 'shiguang.telemetry.v1';
+  const TELEMETRY_LIMIT = 200;
 
   function createMemoryStorage() {
     const map = new Map();
-    return {
+    const store = {
       getItem(k) {
         return map.has(k) ? map.get(k) : null;
       },
@@ -21,6 +22,8 @@
         map.clear();
       },
     };
+    store.__persistent = false;
+    return store;
   }
 
   function defaultStorage() {
@@ -29,6 +32,7 @@
         const probe = '__shiguang_probe__';
         localStorage.setItem(probe, '1');
         localStorage.removeItem(probe);
+        localStorage.__persistent = true;
         return localStorage;
       }
     } catch (err) {
@@ -55,6 +59,19 @@
 
   function createStore(storage) {
     const st = storage || defaultStorage();
+    const persistent = st.__persistent !== false;
+    /* 埋点常驻内存，只在 begin/update/end 时增量落盘；条数封顶 TELEMETRY_LIMIT，避免无限增长 */
+    let telemetry = null;
+    let telemetryDirty = false;
+
+    function safeSet(key, value) {
+      try {
+        st.setItem(key, value);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
 
     function loadSave() {
       const raw = st.getItem(SAVE_KEY);
@@ -65,7 +82,7 @@
         const obj = JSON.parse(raw);
         if (!isValidSave(obj)) {
           const fresh = freshSave();
-          st.setItem(SAVE_KEY, JSON.stringify(fresh));
+          safeSet(SAVE_KEY, JSON.stringify(fresh));
           return { save: fresh, reset: true };
         }
         const save = {
@@ -78,13 +95,13 @@
         return { save, reset: false };
       } catch (err) {
         const fresh = freshSave();
-        st.setItem(SAVE_KEY, JSON.stringify(fresh));
+        safeSet(SAVE_KEY, JSON.stringify(fresh));
         return { save: fresh, reset: true };
       }
     }
 
     function saveSave(save) {
-      st.setItem(SAVE_KEY, JSON.stringify(save));
+      safeSet(SAVE_KEY, JSON.stringify(save));
       return save;
     }
 
@@ -94,7 +111,7 @@
       let levelIndex = o.levelIndex;
       if (!levelIndex) {
         const m = /^(\d+)-(\d+)$/.exec(levelId);
-        levelIndex = m ? parseInt(m[2], 10) : 1;
+        levelIndex = m ? parseInt(m[2], 10) : save.unlocked;
       }
       if (!save.cleared.includes(levelId)) save.cleared.push(levelId);
       const nextUnlocked = Math.min(totalLevels, levelIndex + 1);
@@ -105,31 +122,48 @@
       if (!prev || typeof prev.timeMs !== 'number' || timeMs < prev.timeMs) {
         save.best[levelId] = { timeMs, retries };
       }
-      if (save.cleared.length >= totalLevels && !save.cards.includes('ch1-memory')) {
-        save.cards.push('ch1-memory');
+      const card = o.card;
+      if (card && card.id && save.cleared.length >= totalLevels && !save.cards.includes(card.id)) {
+        save.cards.push(card.id);
       }
       return save;
     }
 
     function loadTelemetry() {
+      if (telemetry) return telemetry;
       const raw = st.getItem(TELEMETRY_KEY);
-      if (raw == null) return [];
+      if (raw == null) {
+        telemetry = [];
+        return telemetry;
+      }
       try {
         const arr = JSON.parse(raw);
         if (!Array.isArray(arr)) {
-          st.setItem(TELEMETRY_KEY, '[]');
-          return [];
+          telemetry = [];
+          return telemetry;
         }
-        return arr;
+        telemetry = arr;
+        return telemetry;
       } catch (err) {
-        st.setItem(TELEMETRY_KEY, '[]');
-        return [];
+        telemetry = [];
+        return telemetry;
       }
     }
 
     function saveTelemetry(arr) {
-      st.setItem(TELEMETRY_KEY, JSON.stringify(arr));
-      return arr;
+      telemetry = Array.isArray(arr) ? arr : telemetry || [];
+      if (telemetry.length > TELEMETRY_LIMIT) {
+        telemetry = telemetry.slice(telemetry.length - TELEMETRY_LIMIT);
+      }
+      telemetryDirty = true;
+      flushTelemetry();
+      return telemetry;
+    }
+
+    function flushTelemetry() {
+      if (!telemetryDirty) return false;
+      telemetryDirty = false;
+      return safeSet(TELEMETRY_KEY, JSON.stringify(telemetry || []));
     }
 
     function beginAttempt(levelId, now) {
@@ -157,7 +191,7 @@
         && e.enterTs === entry.enterTs);
     }
 
-    function updateAttempt(entry) {
+  function updateAttempt(entry) {
       const arr = loadTelemetry();
       const idx = findAttemptIndex(arr, entry);
       if (idx >= 0) {
@@ -191,11 +225,13 @@
 
     return {
       storage: st,
+      persistent,
       loadSave,
       saveSave,
       recordClear,
       loadTelemetry,
       saveTelemetry,
+      flushTelemetry,
       beginAttempt,
       updateAttempt,
       endAttempt,
@@ -206,6 +242,7 @@
   SG.Store = {
     SAVE_KEY,
     TELEMETRY_KEY,
+    TELEMETRY_LIMIT,
     createMemoryStorage,
     defaultStorage,
     freshSave,

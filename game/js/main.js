@@ -4,15 +4,21 @@
   const SG = root.SG = root.SG || {};
   const UI = SG.UI;
   const Store = SG.Store;
-  const CH1 = SG.CH1;
-  const LEVELS = CH1.levels;
-  const TOTAL = LEVELS.length;
-  const CARD_ID = 'ch1-memory';
+  function registry() {
+    return SG.Chapters.all();
+  }
+  function levelsAll() {
+    return registry().map((e) => e.level);
+  }
+  function totalLevels() {
+    return levelsAll().length;
+  }
 
   let app = null;
   let store = null;
   let save = null;
   let resetNotice = false;
+  let persistenceNotice = false;
   let muted = false;
   let screen = 'main';
   let session = null;
@@ -84,17 +90,23 @@
     cleanupSession();
     screen = 'main';
     UI.clear(app);
+    const all = registry();
+    const firstChapter = all.length ? all[0].chapter : { num: 1, title: '' };
+    const levels = levelsAll();
+    const total = levels.length;
     const wrap = UI.el('div', 'screen main-screen');
     wrap.appendChild(UI.el('h1', 'game-title', '拾光旅馆'));
-    wrap.appendChild(UI.el('p', 'game-sub', '第 1 章 · 撕掉的一页'));
+    wrap.appendChild(UI.el('p', 'game-sub', '第 ' + firstChapter.num + ' 章 · ' + firstChapter.title));
     if (resetNotice) wrap.appendChild(UI.el('p', 'notice', '存档已重置'));
-    const clearedCount = LEVELS.filter((lv) => save.cleared.includes(lv.id)).length;
-    wrap.appendChild(UI.el('p', 'progress', '已通关 ' + clearedCount + ' / ' + TOTAL));
+    if (persistenceNotice) wrap.appendChild(UI.el('p', 'notice', '当前环境不保存进度（关闭页面后需重新开始）'));
+    const clearedCount = levels.filter((lv) => save.cleared.includes(lv.id)).length;
+    wrap.appendChild(UI.el('p', 'progress', '已通关 ' + clearedCount + ' / ' + total));
 
-    const cont = UI.el('button', 'primary big', '继续');
+    const allCleared = total > 0 && clearedCount >= total;
+    const cont = UI.el('button', 'primary big', allCleared ? '从头再玩' : '继续');
     cont.type = 'button';
     cont.addEventListener('click', () => {
-      const idx = Math.max(0, Math.min(TOTAL - 1, (save.unlocked || 1) - 1));
+      const idx = allCleared ? 0 : Math.max(0, Math.min(total - 1, (save.unlocked || 1) - 1));
       startLevel(idx);
     });
     const sel = UI.el('button', 'big', '选关');
@@ -123,29 +135,39 @@
     head.appendChild(UI.el('h2', 'page-title', '选关'));
     wrap.appendChild(head);
 
-    const grid = UI.el('div', 'level-grid');
-    LEVELS.forEach((lv, i) => {
-      const unlocked = i + 1 <= save.unlocked;
-      const cleared = save.cleared.includes(lv.id);
-      const b = UI.el('button', 'level-cell' + (unlocked ? '' : ' locked') + (cleared ? ' cleared' : ''));
-      b.type = 'button';
-      b.disabled = !unlocked;
-      const top = UI.el('div', 'cell-top');
-      top.appendChild(UI.el('span', 'cell-id', lv.id));
-      top.appendChild(UI.el('span', 'cell-status', !unlocked ? '未解锁' : (cleared ? '已通关 ✓' : '可挑战')));
-      b.appendChild(top);
-      b.appendChild(UI.el('div', 'cell-name', lv.name));
-      if (unlocked) b.addEventListener('click', () => startLevel(i));
-      grid.appendChild(b);
-    });
-    wrap.appendChild(grid);
+    const all = registry();
+    all.forEach((entry) => {
+      const ch = entry.chapter;
+      const chHead = UI.el('h3', 'chapter-head', '第 ' + ch.num + ' 章 · ' + ch.title);
+      wrap.appendChild(chHead);
+      const grid = UI.el('div', 'level-grid');
+      const startOfChapter = entry.globalIndex;
+      const chLevels = SG[ch.source].levels;
+      chLevels.forEach((lv, li) => {
+        const i = startOfChapter + li;
+        const unlocked = i + 1 <= save.unlocked;
+        const cleared = save.cleared.includes(lv.id);
+        const b = UI.el('button', 'level-cell' + (unlocked ? '' : ' locked') + (cleared ? ' cleared' : ''));
+        b.type = 'button';
+        b.disabled = !unlocked;
+        const top = UI.el('div', 'cell-top');
+        top.appendChild(UI.el('span', 'cell-id', lv.id));
+        top.appendChild(UI.el('span', 'cell-status', !unlocked ? '未解锁' : (cleared ? '已通关 ✓' : '可挑战')));
+        b.appendChild(top);
+        b.appendChild(UI.el('div', 'cell-name', lv.name));
+        if (unlocked) b.addEventListener('click', () => startLevel(i));
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid);
 
-    if (save.cards.includes(CARD_ID)) {
-      const card = UI.el('div', 'memory-card');
-      card.appendChild(UI.el('div', 'memory-title', '回忆卡 · 撕掉的那一页'));
-      card.appendChild(UI.el('div', 'memory-text', '第 1 章通关纪念：保险柜最底下那张撕掉的纸。'));
-      wrap.appendChild(card);
-    }
+      const cardMeta = ch.card;
+      if (cardMeta && save.cards.includes(cardMeta.id)) {
+        const card = UI.el('div', 'memory-card');
+        card.appendChild(UI.el('div', 'memory-title', cardMeta.title));
+        card.appendChild(UI.el('div', 'memory-text', cardMeta.text));
+        wrap.appendChild(card);
+      }
+    });
     app.appendChild(wrap);
   }
 
@@ -220,7 +242,7 @@
       showSelect();
     });
     const titleBox = UI.el('div', 'level-title');
-    titleBox.appendChild(UI.el('span', 'level-num', '第 ' + (s.index + 1) + ' 关 / ' + TOTAL));
+    titleBox.appendChild(UI.el('span', 'level-num', '第 ' + (s.index + 1) + ' 关 / ' + totalLevels()));
     titleBox.appendChild(UI.el('span', 'level-name', lv.name));
     const restart = UI.el('button', 'ghost small', '重来');
     restart.type = 'button';
@@ -272,6 +294,7 @@
     const view = UI.el('div', 'stage-view');
     host.appendChild(view);
     if (session.rotateBtn) session.rotateBtn.hidden = stage.type !== 'pack';
+    if (k > 0 && stage.prompt) UI.showPrompt(promptNode, stage.prompt);
     const opts = {
       hint: showHint,
       seed: session.level.id + ':' + k,
@@ -330,15 +353,18 @@
     session.controller = null;
     const s = session;
     const timeMs = Date.now() - s.startWall;
+    const total = totalLevels();
     if (activeAttempt) {
       activeAttempt.retries = s.retries;
       activeAttempt.wrongTaps = s.wrongTaps;
       activeAttempt.restarts = s.restarts;
     }
     finalizeAttempt(true);
+    const entry = registry()[s.index] || null;
     save = store.recordClear(save, s.level.id, {
       levelIndex: s.index + 1,
-      totalLevels: TOTAL,
+      totalLevels: total,
+      card: entry ? entry.chapter.card : null,
       timeMs,
       retries: s.retries,
     });
@@ -370,12 +396,13 @@
   }
 
   function startLevel(index) {
-    if (index < 0 || index >= TOTAL) return;
+    const total = totalLevels();
+    if (index < 0 || index >= total) return;
     if (index + 1 > save.unlocked) return;
     finalizeAttempt(false);
     cleanupSession();
     screen = 'level';
-    const level = LEVELS[index];
+    const level = levelsAll()[index];
     activeAttempt = store.beginAttempt(level.id, Date.now());
     session = {
       index,
@@ -401,14 +428,15 @@
   function showResult(level, index) {
     screen = 'result';
     UI.clear(app);
+    const total = totalLevels();
     const wrap = UI.el('div', 'screen result-screen');
     const card = UI.el('div', 'result-card');
-    card.appendChild(UI.el('h2', null, '第 ' + (index + 1) + ' 关 / ' + TOTAL + ' · 完成'));
+    card.appendChild(UI.el('h2', null, '第 ' + (index + 1) + ' 关 / ' + total + ' · 完成'));
     card.appendChild(UI.el('p', null, level.win));
-    const next = UI.el('button', 'primary big', index + 1 < TOTAL ? '下一关' : '回到选关');
+    const next = UI.el('button', 'primary big', index + 1 < total ? '下一关' : '回到选关');
     next.type = 'button';
     next.addEventListener('click', () => {
-      if (index + 1 < TOTAL) startLevel(index + 1);
+      if (index + 1 < total) startLevel(index + 1);
       else showSelect();
     });
     card.appendChild(next);
@@ -425,7 +453,8 @@
     store = Store.createStore();
     const loaded = store.loadSave();
     save = loaded.save;
-    resetNotice = loaded.reset;
+    resetNotice = !!loaded.reset;
+    persistenceNotice = store.persistent === false;
     window.addEventListener('pagehide', () => finalizeAttempt(false));
     window.addEventListener('beforeunload', () => finalizeAttempt(false));
     showMain();

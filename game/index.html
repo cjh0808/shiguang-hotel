@@ -12,16 +12,16 @@
 <div id="rotate-overlay" aria-hidden="true">请竖持手机</div>
 
 <!-- 为保证 file:// 直接双击可用（Chromium 禁止 file:// 加载外部 ES module），
-     逻辑文件以经典脚本加载并挂到 globalThis.SG；入口使用内联 <script type="module">。 -->
+     全部文件以经典脚本加载并挂到 globalThis.SG；入口也是一段经典脚本，
+     不依赖 ES module 与内联 module，老 WebView / 微信内核也能跑。 -->
 <script src="data/ch1.js"></script>
+<script src="data/chapters.js"></script>
 <script src="js/engine-pack.js"></script>
 <script src="js/engine-seq.js"></script>
 <script src="js/engine-timing.js"></script>
 <script src="js/store.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
-<script type="module">
-  globalThis.SG.Main.boot();
-</script>
+<script>SG.Main.boot();</script>
 </body>
 </html>

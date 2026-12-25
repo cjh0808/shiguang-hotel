@@ -130,7 +130,8 @@
 
     const appWidth = Math.min((typeof window !== 'undefined' && window.innerWidth) || 375, 440);
     const avail = appWidth - 32;
-    const cell = Math.max(28, Math.min(68, Math.floor(avail / cols)));
+    /* 3~4 列的板以前被 68px 封顶，在手机上白留一大片；放宽到 96px（仍留出边距与托盘高度） */
+    const cell = Math.max(28, Math.min(96, Math.floor(avail / cols)));
 
     const wrap = el('div', 'pack-wrap');
     const board = el('div', 'pack-board');
@@ -467,6 +468,11 @@
       timers.forEach(clearTimeout);
       timers.length = 0;
       clearPreview();
+      /* 回弹动画期间玩家点了「重来/选关」时，.pack-ghost 还挂在 body 上；统一收尸 */
+      if (typeof document !== 'undefined') {
+        const stray = document.body.querySelectorAll('.pack-ghost');
+        for (let i = 0; i < stray.length; i++) stray[i].parentNode.removeChild(stray[i]);
+      }
     }
 
     renderBoard();
@@ -556,7 +562,7 @@
     const o = opts || {};
     const hint = o.hint || function () {};
     const state = SG.EngineTiming.createTiming(mech);
-    const bounds = SG.EngineTiming.windowBounds(state);
+    let bounds = SG.EngineTiming.windowBounds(state);
     const timers = [];
     let destroyed = false;
     let raf = 0;
@@ -597,6 +603,13 @@
       for (let i = 0; i < dots.children.length; i++) {
         dots.children[i].classList.toggle('on', i < state.hits);
       }
+      /* 命中后窗口会收窄，几何每帧跟着状态走 */
+      const b = SG.EngineTiming.windowBounds(state);
+      if (b.start !== bounds.start || b.width !== bounds.width) {
+        bounds = b;
+        zone.style.left = bounds.start + '%';
+        zone.style.width = bounds.width + '%';
+      }
     }
 
     function frame(t) {
@@ -614,7 +627,7 @@
 
     btn.addEventListener('click', () => {
       if (destroyed || state.completed) return;
-      const res = SG.EngineTiming.tap(state);
+      const res = SG.EngineTiming.tap(state, Date.now());
       if (res.ignored) return;
       if (res.hit) {
         zone.classList.remove('hit');
@@ -628,7 +641,7 @@
         if (o.onTimingMiss) o.onTimingMiss();
         flashRed();
         paint();
-        const early = state.pos < bounds.center;
+        const early = state.pos < SG.EngineTiming.windowBounds(state).center;
         hint(early ? '早了——从头来' : '晚了——从头来', true);
         later(() => hint(''), 700);
       }

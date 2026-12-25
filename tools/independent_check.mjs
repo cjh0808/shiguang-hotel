@@ -59,16 +59,29 @@ function solvePack(stage, { allowRotate }) {
   return rec(0);
 }
 
+/* 与原型的关系：几何/步骤/时机参数必须逐字段一致；
+   文案在下方三处是有意修订（骨架评审 → 04 §6 与陷阱语义），只对这三关放宽文案比对。 */
+const TEXT_REVISED = new Set(['1-3', '1-6', '1-10']);
+const structure = (mech) => JSON.stringify(mech, (key, value) => {
+  if (['prompt', 'label', 'title', 'name', 'win', 'text'].includes(key)) return undefined;
+  return value;
+});
 const protoById = new Map(PROTO.map((l) => [l.id, l]));
 let bad = 0;
 for (const lv of CH1.levels) {
   const p = protoById.get(lv.id);
   if (!p) { console.log(`[FAIL] ${lv.id} 原型里没有这一关`); bad++; continue; }
-  const a = JSON.stringify({ n: lv.name, m: lv.mech, w: lv.win, pr: lv.prompt });
-  const b = JSON.stringify({ n: p.name, m: p.mech, w: p.win, pr: p.prompt });
-  if (a !== b) { console.log(`[FAIL] ${lv.id} 数据与原型不一致`); bad++; }
+  if (structure(lv.mech) !== structure(p.mech)) {
+    console.log(`[FAIL] ${lv.id} 机制结构（几何/步骤/参数）与原型不一致`);
+    bad++;
+    continue;
+  }
+  if (!TEXT_REVISED.has(lv.id) && (lv.name !== p.name || lv.win !== p.win || lv.prompt !== p.prompt)) {
+    console.log(`[FAIL] ${lv.id} 文案与原型不一致（且不在有意修订清单内）`);
+    bad++;
+  }
 }
-console.log(`[数据同源] 关卡数 ${CH1.levels.length}（应为 10），不一致 ${bad} 处`);
+console.log(`[数据同源] 关卡数 ${CH1.levels.length}（应为 10），不一致 ${bad} 处；文案有意修订：${[...TEXT_REVISED].join(', ')}`);
 
 let packs = 0;
 for (const lv of CH1.levels) {

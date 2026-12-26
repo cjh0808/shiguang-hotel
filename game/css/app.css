@@ -709,11 +709,65 @@ button:disabled {
 .memory-item span { font-size: 12.5px; line-height: 1.6; color: #cfc6b8; }
 .finale-note { font-size: 12.5px; color: #9aa8a4; margin: 6px 0 14px; }
 
-/* 顺序关顶部提示（\u5269\u51e0\u6b65\u8981\u5199\u6e05\u695a\uff09 */
+/* 顺序关顶部提示（还剩几步要写清楚） */
 .seq-head {
   width: 100%;
   font-size: 12px;
   letter-spacing: .04em;
   color: var(--dim);
   margin-bottom: 2px;
+}
+
+/* 第 7 轮真人反馈：一行小字不够，加上"这是排序"的说明和编号进度 */
+.seq-cap {
+  width: 100%;
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  color: var(--accent);
+  opacity: .9;
+  margin-bottom: 6px;
+}
+
+.seq-rail {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.seq-rail .seq-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 10.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .18s ease;
+}
+
+.seq-rail .seq-dot.on {
+  border-color: var(--ok);
+  color: #0e1116;
+  background: var(--ok);
+}
+
+/* 时机关：说明 + 指针进区时轨道变亮 */
+.timing-cap {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dim);
+  text-align: center;
+  max-width: 260px;
+}
+
+.track.ready {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(201, 168, 106, .35), 0 0 18px rgba(201, 168, 106, .18) inset;
+}
+
+.track.ready .zone {
+  background: rgba(201, 168, 106, .5);
 }

@@ -511,13 +511,22 @@
 
     // 顺序关要把「这是什么任务、还剩几步」写在脸上：
     // 玩家第一次看到一排像对话选项的按钮，既不知道要排序，也不知道要排几步。
+    // 第 7 轮真人反馈：一行小字仍然不够——改成「编号进度条 + 动作格」，让"有先后"变成看得见的结构。
     const total = (mech.correct || mech.first || []).length;
+    const cap = el('div', 'seq-cap', '不是选剧情：这几件事有先后，挨个点');
     const head = el('div', 'seq-head', '');
+    const rail = el('div', 'seq-rail', '');
+    for (let i = 0; i < total; i++) rail.appendChild(el('span', 'seq-dot', String(i + 1)));
     function paintHead(done) {
       const left = Math.max(0, total - done);
-      head.textContent = left > 0 ? '按规矩排好先后 · 还剩 ' + left + ' 步' : '做完了';
+      head.textContent = left > 0 ? '还剩 ' + left + ' 步' : '做完了';
+      for (let i = 0; i < rail.children.length; i++) {
+        rail.children[i].classList.toggle('on', i < done);
+      }
     }
     paintHead(0);
+    host.appendChild(cap);
+    host.appendChild(rail);
     host.appendChild(head);
 
     order.forEach((st) => {
@@ -543,7 +552,7 @@
           b.classList.remove('bad', 'shake');
           void b.offsetWidth;
           b.classList.add('bad', 'shake');
-          hint('这一步还不到时候', true);
+          hint('先后反了——先做更早的那件', true);
           if (res.trap) {
             b.disabled = true;
             b.classList.add('dead');
@@ -592,6 +601,8 @@
     }
 
     const box = el('div', 'timing');
+    // 第 7 轮真人反馈：指针来回扫、亮区钉在那儿，玩家不知道自己在等什么。
+    const cap = el('div', 'timing-cap', '指针扫进亮区的那一下，按「按下」');
     const track = el('div', 'track');
     const zone = el('div', 'zone');
     zone.style.left = bounds.start + '%';
@@ -604,6 +615,7 @@
     const count = el('div', 'timing-count', '0 / ' + state.required);
     const btn = el('button', 'tap primary', '按下');
     btn.type = 'button';
+    box.appendChild(cap);
     box.appendChild(track);
     box.appendChild(dots);
     box.appendChild(count);
@@ -616,6 +628,9 @@
       for (let i = 0; i < dots.children.length; i++) {
         dots.children[i].classList.toggle('on', i < state.hits);
       }
+      /* 指针在亮区里时给整条轨道加个"该按了"的状态，别让人盯着数字猜 */
+      const inZone = state.pos >= bounds.start && state.pos <= bounds.start + bounds.width;
+      track.classList.toggle('ready', inZone);
       /* 命中后窗口会收窄，几何每帧跟着状态走 */
       const b = SG.EngineTiming.windowBounds(state);
       if (b.start !== bounds.start || b.width !== bounds.width) {

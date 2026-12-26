@@ -135,17 +135,20 @@
     head.appendChild(UI.el('h2', 'page-title', '选关'));
     wrap.appendChild(head);
 
-    const all = registry();
-    all.forEach((entry) => {
-      const ch = entry.chapter;
+    // 按"章"铺，不是按"关"铺：以前拿扁平表 forEach，每关都重铺一遍整章，
+    // 5 章 × 10 关会画出 50 个章头 / 500 个格子（2026-12-26 ui-check 抓到）。
+    let offset = 0;
+    SG.Chapters.list.forEach((ch) => {
+      const chLevels = SG[ch.source] && SG[ch.source].levels;
+      if (!Array.isArray(chLevels) || !chLevels.length) return;
       const chHead = UI.el('h3', 'chapter-head', '第 ' + ch.num + ' 章 · ' + ch.title);
       wrap.appendChild(chHead);
       // 前情一句话：隔几天回来接着玩的人，先知道自己昨晚走到哪了（第 9 轮真人反馈）
       const recapText = (SG.RECAPS || {})[ch.id];
       if (recapText) wrap.appendChild(UI.el('p', 'chapter-recap', recapText));
       const grid = UI.el('div', 'level-grid');
-      const startOfChapter = entry.globalIndex;
-      const chLevels = SG[ch.source].levels;
+      const startOfChapter = offset;
+      offset += chLevels.length;
       chLevels.forEach((lv, li) => {
         const i = startOfChapter + li;
         const unlocked = i + 1 <= save.unlocked;

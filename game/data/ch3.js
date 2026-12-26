@@ -55,7 +55,7 @@
           },
           {
             type: 'seq',
-            prompt: '储藏室的规矩：关灯，锁门，最后在借物本上记一笔。',
+            prompt: '伞拿好了。走之前，储藏室要按规矩收拾。',
             steps: [
               { k: 'walk', label: '拿伞就走' },
               { k: 'close', label: '关门' },

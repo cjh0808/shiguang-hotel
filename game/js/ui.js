@@ -514,6 +514,9 @@
     // 第 7 轮真人反馈：一行小字仍然不够——改成「编号进度条 + 动作格」，让"有先后"变成看得见的结构。
     const total = (mech.correct || mech.first || []).length;
     const cap = el('div', 'seq-cap', '不是选剧情：这几件事有先后，挨个点');
+    // 第 9 轮真人反馈："看懂了是排序，但不知道先哪件"——口令不能只活在开场白里，
+    // 要在按钮旁边常驻一张「规矩卡」，让"先哪件"变成随时可查的东西。
+    const rule = mech.rule ? el('div', 'seq-rule', '规矩：' + mech.rule) : null;
     const head = el('div', 'seq-head', '');
     const rail = el('div', 'seq-rail', '');
     for (let i = 0; i < total; i++) rail.appendChild(el('span', 'seq-dot', String(i + 1)));
@@ -526,6 +529,7 @@
     }
     paintHead(0);
     host.appendChild(cap);
+    if (rule) host.appendChild(rule);
     host.appendChild(rail);
     host.appendChild(head);
 
@@ -553,6 +557,12 @@
           void b.offsetWidth;
           b.classList.add('bad', 'shake');
           hint('先后反了——先做更早的那件', true);
+          if (rule) {
+            rule.classList.remove('flash');
+            void rule.offsetWidth;
+            rule.classList.add('flash');
+            later(() => rule.classList.remove('flash'), 900);
+          }
           if (res.trap) {
             b.disabled = true;
             b.classList.add('dead');

@@ -754,6 +754,31 @@ button:disabled {
   background: var(--ok);
 }
 
+/* 规矩卡：常驻在按钮旁边，"先哪件"随时可查（第 9 轮） */
+.seq-rule {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px dashed rgba(201, 168, 106, .55);
+  border-radius: 8px;
+  background: rgba(201, 168, 106, .09);
+  color: #e2d3b0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  letter-spacing: .02em;
+  padding: 7px 10px;
+  margin-bottom: 4px;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.seq-rule.flash {
+  animation: ruleFlash .9s ease;
+}
+
+@keyframes ruleFlash {
+  0%, 100% { background: rgba(201, 168, 106, .09); border-color: rgba(201, 168, 106, .55); }
+  40% { background: rgba(201, 168, 106, .3); border-color: var(--accent); }
+}
+
 /* 时机关：说明 + 指针进区时轨道变亮 */
 .timing-cap {
   font-size: 12px;
@@ -770,4 +795,68 @@ button:disabled {
 
 .track.ready .zone {
   background: rgba(201, 168, 106, .5);
+}
+
+/* ── 第 9 轮：前情（章节前情一句话 + 关卡页回顾面板）── */
+.chapter-recap {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.recap-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 6, 10, .62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.recap-sheet {
+  width: 100%;
+  max-width: 420px;
+  max-height: 78vh;
+  overflow-y: auto;
+  background: #16161d;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.recap-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #f2ede2;
+}
+
+.recap-text {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #d9d2c3;
+}
+
+.recap-sub {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: .04em;
+}
+
+.recap-line {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #cfc8b9;
+}
+
+.recap-hint {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: #6f6a60;
+  text-align: center;
 }

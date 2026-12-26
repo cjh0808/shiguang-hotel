@@ -140,6 +140,9 @@
       const ch = entry.chapter;
       const chHead = UI.el('h3', 'chapter-head', '第 ' + ch.num + ' 章 · ' + ch.title);
       wrap.appendChild(chHead);
+      // 前情一句话：隔几天回来接着玩的人，先知道自己昨晚走到哪了（第 9 轮真人反馈）
+      const recapText = (SG.RECAPS || {})[ch.id];
+      if (recapText) wrap.appendChild(UI.el('p', 'chapter-recap', recapText));
       const grid = UI.el('div', 'level-grid');
       const startOfChapter = entry.globalIndex;
       const chLevels = SG[ch.source].levels;
@@ -228,6 +231,33 @@
     app.appendChild(wrap);
   }
 
+  /* 前情面板：本章前情 + 最近三关的结算句。盖在关卡页上，点空白关掉。 */
+  function showRecap() {
+    if (!session) return;
+    const all = registry();
+    const ch = all[session.index] ? all[session.index].chapter : null;
+    if (!ch) return;
+    const mask = UI.el('div', 'recap-mask');
+    mask.addEventListener('click', (e) => {
+      if (e.target === mask) mask.remove();
+    });
+    const sheet = UI.el('div', 'recap-sheet');
+    sheet.appendChild(UI.el('h3', 'recap-title', '第 ' + ch.num + ' 章 · 前情'));
+    const recapText = (SG.RECAPS || {})[ch.id];
+    if (recapText) sheet.appendChild(UI.el('p', 'recap-text', recapText));
+    const wins = all
+      .slice(0, session.index)
+      .filter((e) => save.cleared.includes(e.level.id))
+      .slice(-3);
+    if (wins.length) {
+      sheet.appendChild(UI.el('p', 'recap-sub', '你刚经历过的：'));
+      wins.forEach((e) => sheet.appendChild(UI.el('p', 'recap-line', '· ' + e.level.win)));
+    }
+    sheet.appendChild(UI.el('p', 'recap-hint', '点空白处关掉'));
+    mask.appendChild(sheet);
+    app.appendChild(mask);
+  }
+
   function renderLevelPage() {
     UI.clear(app);
     const s = session;
@@ -247,8 +277,13 @@
     const restart = UI.el('button', 'ghost small', '重来');
     restart.type = 'button';
     restart.addEventListener('click', restartLevel);
+    // 「前情」：忘了上一晚干了什么的人，在关卡页里随手能查（第 9 轮真人反馈）
+    const recapBtn = UI.el('button', 'ghost small', '前情');
+    recapBtn.type = 'button';
+    recapBtn.addEventListener('click', showRecap);
     head.appendChild(back);
     head.appendChild(titleBox);
+    head.appendChild(recapBtn);
     head.appendChild(restart);
 
     const prompt = UI.el('div', 'prompt');
@@ -322,7 +357,11 @@
     };
     let ctl = null;
     if (stage.type === 'pack') ctl = UI.mountPack(stage, view, opts);
-    else if (stage.type === 'seq') ctl = UI.mountSeq(stage, view, opts);
+    else if (stage.type === 'seq') {
+      // 单段顺序关的「规矩」写在关卡层（levels[].rule），这里并进 mech 再交给 UI
+      const withRule = stage.rule || !session.level.rule ? stage : Object.assign({}, stage, { rule: session.level.rule });
+      ctl = UI.mountSeq(withRule, view, opts);
+    }
     else if (stage.type === 'timing') ctl = UI.mountTiming(stage, view, opts);
     session.controller = ctl;
   }

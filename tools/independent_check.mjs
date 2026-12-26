@@ -1,4 +1,4 @@
-﻿// 独立复核（第三实现）：不信任 game/ 与 tools/ 里的求解器，自己写最朴素的回溯，
+// 独立复核（第三实现）：不信任 game/ 与 tools/ 里的求解器，自己写最朴素的回溯，
 // 验证 10 关数据合规：与原型同源、每条装箱段「允许旋转有解、只许初始朝向无解」、可用空格 1~2。
 // 用法：node tools/independent_check.mjs
 import { createRequire } from 'node:module';
@@ -65,8 +65,9 @@ function solvePack(stage, { allowRotate }) {
 }
 
 /* 与原型的关系：几何/步骤/时机参数必须逐字段一致；
-   文案在下方三处是有意修订（骨架评审 → 04 §6 与陷阱语义），只对这三关放宽文案比对。 */
-const TEXT_REVISED = new Set(['1-3', '1-6', '1-10']);
+   文案在下方清单内是有意修订（骨架评审 → 04 §6 与陷阱语义；剧情外包重写 → 13 交接文档），
+   只对清单内的关卡放宽文案比对。 */
+const TEXT_REVISED = new Set(['1-1', '1-2', '1-3', '1-5', '1-6', '1-7', '1-9', '1-10']);
 const structure = (mech) => JSON.stringify(mech, (key, value) => {
   if (['prompt', 'label', 'title', 'name', 'win', 'text'].includes(key)) return undefined;
   return value;

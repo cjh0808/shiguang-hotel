@@ -20,7 +20,7 @@ const GEN_DIR = path.join(ROOT, 'tools', 'gen');
 const DATA_DIR = path.join(ROOT, 'game', 'data');
 
 const LIMITS = {
-  win: 60,
+  win: 40, // 04 §6：每关结算只给一句（≤40 字）
   cardTitle: 24,
   cardText: 48,
   finaleTitle: 24,

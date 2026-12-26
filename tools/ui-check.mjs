@@ -1,4 +1,4 @@
-﻿/* UI 回归（零依赖）：用 Edge headless + CDP 真的点一遍页面。
+/* UI 回归（零依赖）：用 Edge headless + CDP 真的点一遍页面。
  * 只验"页面能不能挂起来、按钮点得动、面板出得来"——机制逻辑归 smoke.mjs / independent_check.mjs。
  * 用法：先 node tools/serve.mjs，再 node tools/ui-check.mjs
  */
@@ -133,6 +133,25 @@ await sleep(800);
 check('通关页', (await evalJs("!!document.querySelector('.result-screen')")) === true);
 
 check('全程无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' / '));
+
+// 装箱关：物件、棋盘、旋转键都在；时机关：说明 + 轨道在
+// 通关页 → 选关（结果页与关卡页的返回键文案不同）
+await evalJs("(function(){const r=document.querySelector('.result-screen');const btns=Array.from((r||document).querySelectorAll('button'));const b=btns.find(x=>/选关/.test(x.textContent));if(b)b.click();return !!b})()");
+await sleep(400);
+await evalJs("Array.from(document.querySelectorAll('.level-cell')).find(b=>b.querySelector('.cell-id')?.textContent==='1-2').click()");
+await sleep(500);
+check('装箱关棋盘与待放物件', (await evalJs("document.querySelectorAll('.pack-board .board-cells > *, .tray .chip').length")) >= 2,
+  'board+chips=' + (await evalJs("document.querySelectorAll('.pack-board .board-cells > *, .tray .chip').length")));
+check('装箱关旋转键可见', (await evalJs("(function(){const b=Array.from(document.querySelectorAll('button')).find(x=>/旋转/.test(x.textContent));return !!b && !b.hidden})()")) === true);
+
+await evalJs("Array.from(document.querySelectorAll('.level-head button')).find(b=>b.textContent==='‹ 选关').click()");
+await sleep(400);
+await evalJs("Array.from(document.querySelectorAll('.level-cell')).find(b=>b.querySelector('.cell-id')?.textContent==='1-4').click()");
+await sleep(500);
+check('时机关渲染', (await evalJs("!!document.querySelector('.track')")) === true);
+check('时机关说明在', /亮区/.test(await evalJs("(document.querySelector('.timing-cap')||{}).textContent || ''")));
+
+check('全程仍无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' / '));
 
 ws.close();
 child.kill();

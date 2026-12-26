@@ -2,21 +2,14 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>拾光旅馆</title>
-<meta http-equiv="refresh" content="0; url=./game/">
-<style>
-  html, body { margin: 0; height: 100%; background: #14181b; color: #cfc6b8;
-    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    display: flex; align-items: center; justify-content: center; }
-  a { color: #c9a86a; }
-  .box { text-align: center; line-height: 1.8; font-size: 14px; }
-</style>
+<!-- GitHub Pages 从仓库根目录发，游戏本体在 game/：这里只做一次跳转。
+     手机竖屏直接进游戏，链接保持 .../shiguang-hotel/ 短形态。 -->
+<meta http-equiv="refresh" content="0;url=./game/index.html">
+<script>location.replace('./game/index.html' + location.hash);</script>
 </head>
-<body>
-<div class="box">
-  <p>拾光旅馆</p>
-  <p>正在进入…如果没自动跳转，<a href="./game/">点这里</a>。</p>
-</div>
+<body style="background:#0d0d12;color:#d9d2c3;font-family:system-ui,sans-serif;padding:24px">
+<p>正在进入《拾光旅馆》…如果没跳转，<a style="color:#c8a76a" href="./game/index.html">点这里</a>。</p>
 </body>
 </html>

@@ -86,7 +86,8 @@ const head = await fetch(url, { redirect: 'follow' });
 checks.push(['首页 200', head.ok]);
 const html = await head.text();
 checks.push(['首页含跳转', /game\/index\.html/.test(html)]);
-for (const f of ['game/index.html', 'game/js/main.js', 'game/data/chapters.js', 'game/css/app.css', 'game/data/recaps.js', 'game/data/story.json']) {
+// 注意：剧情文本在构建期已编译进 game/data/finale.js（构建产物），运行时不再请求 story.json
+for (const f of ['game/index.html', 'game/js/main.js', 'game/data/chapters.js', 'game/css/app.css', 'game/data/recaps.js', 'game/data/finale.js', 'game/data/ch1.js']) {
   const res = await fetch(new URL(f, url));
   checks.push([f, res.ok]);
 }

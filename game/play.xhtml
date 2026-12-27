@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>拾光旅馆</title>
+<style type="text/css">
+html,body{margin:0;padding:0;background:#0b0f14;overflow:hidden}
+#stage{border:0;width:100vw;height:100vh;display:block}
+</style>
+</head>
+<body>
+<!-- jsDelivr 把 .html 当 text/plain 发，只有 .xhtml 是 application/xhtml+xml。
+     这层壳的作用：用合法的 XHTML 页面把一个 iframe 的 srcdoc 设成 game/index.html 的原文，
+     浏览器按 HTML 解析它，游戏照常跑；相对路径按本页 URL 解析，所以能和服务端版共用一套文件。 -->
+<iframe id="stage" title="拾光旅馆"><p>浏览器不支持内嵌页面。</p></iframe>
+<script type="text/javascript" src="play-boot.js"></script>
+</body>
+</html>

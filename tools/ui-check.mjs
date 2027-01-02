@@ -79,7 +79,7 @@ await send('Page.enable');
 await send('Page.navigate', { url });
 await sleep(1500);
 // 先种一份"玩到第 2 章"的存档，才能进 1-3、看到最近三关的前情句
-await evalJs("localStorage.setItem('shiguang.save.v1', JSON.stringify({version:1,unlocked:50,cleared:['1-1','1-2'],cards:[],best:{}}))");
+await evalJs("localStorage.setItem('shiguang.save.v1', JSON.stringify({version:1,unlocked:50,cleared:['1-1','1-2'],cards:[],best:{}}));localStorage.removeItem('shiguang.settings.v1')");
 await send('Page.reload');
 await sleep(1500);
 
@@ -87,6 +87,38 @@ const booted = await evalJs("!!document.querySelector('.main-screen')");
 check('主界面挂载', booted === true);
 
 check('主界面无启动报错', errors.length === 0, errors.slice(0, 2).join(' / '));
+
+// 第 13 轮：主界面不再恒说"第 1 章"——副标题跟进度走，继续键报出下一关
+const sub0 = await evalJs("(document.querySelector('.game-sub')||{}).textContent||''");
+check('主界面副标题跟着进度（玩到第 5 章就显示第 5 章）', sub0 === '第 5 章 · 交班', sub0);
+const cont0 = await evalJs("(document.querySelector('.main-screen .primary.big')||{}).textContent||''");
+check('继续键报出下一关编号与关名', cont0 === '继续 · 5-10 天亮了', cont0);
+
+// 第 13 轮：音效开关（以前静音只在内存里、刷新就丢，而且没有声音可静）
+const sndState = () => evalJs("(function(){const row=Array.from(document.querySelectorAll('.setting-row')).find(r=>/音效/.test(r.textContent));const b=row&&row.querySelector('.toggle');return b?{label:row.querySelector('.setting-label').textContent,text:b.textContent,pressed:b.getAttribute('aria-pressed'),muted:SG.Sound.isMuted(),stored:localStorage.getItem('shiguang.settings.v1')}:null})()");
+await evalJs("Array.from(document.querySelectorAll('.main-screen button')).find(b=>b.textContent==='设置').click()");
+await sleep(300);
+const s0 = await sndState();
+check('设置页有"音效"开关，默认开', !!s0 && s0.label === '音效' && s0.text === '开' && s0.pressed === 'true' && s0.muted === false, JSON.stringify(s0));
+await evalJs("Array.from(document.querySelectorAll('.setting-row .toggle'))[0].click()");
+await sleep(200);
+const s1 = await sndState();
+check('关掉音效：状态、按钮、本地设置三处同步', !!s1 && s1.text === '关' && s1.pressed === 'false' && s1.muted === true && s1.stored === '{"muted":true}', JSON.stringify(s1));
+await send('Page.reload');
+await sleep(1500);
+const s2 = await evalJs("SG.Sound.isMuted()");
+check('刷新后静音设置还在', s2 === true);
+await evalJs("Array.from(document.querySelectorAll('.main-screen button')).find(b=>b.textContent==='设置').click()");
+await sleep(300);
+const s3 = await sndState();
+check('刷新后设置页仍显示关', !!s3 && s3.text === '关' && s3.muted === true, JSON.stringify(s3));
+await evalJs("Array.from(document.querySelectorAll('.setting-row .toggle'))[0].click()");
+await sleep(200);
+const s4 = await sndState();
+check('再点一次恢复音效并写回本地', !!s4 && s4.text === '开' && s4.muted === false && s4.stored === '{"muted":false}', JSON.stringify(s4));
+await evalJs("Array.from(document.querySelectorAll('.settings-screen button, .screen button')).find(b=>/主界面/.test(b.textContent)).click()");
+await sleep(300);
+check('从设置返回主界面', (await evalJs("!!document.querySelector('.main-screen')")) === true);
 
 // 进选关
 await evalJs("Array.from(document.querySelectorAll('.main-screen button')).find(b=>b.textContent==='选关').click()");
@@ -96,6 +128,10 @@ const recapCount = await evalJs("document.querySelectorAll('.chapter-recap').len
 const headCount = await evalJs("document.querySelectorAll('.chapter-head').length");
 const regCount = await evalJs("SG.Chapters.list.length");
 check('五章前情都在', recapCount === 5, 'recap=' + recapCount + ' head=' + headCount + ' reg=' + regCount);
+// 第 13 轮：50 格目录里高亮"下一关"并滚到视野内；每章标题右侧标出通关进度
+const selInfo = await evalJs("(function(){const c=document.querySelector('.level-cell.current');const counts=Array.from(document.querySelectorAll('.chapter-count')).map(x=>x.textContent);const titles=document.querySelectorAll('.chapter-title').length;if(!c)return {counts,titles};const r=c.getBoundingClientRect();return {id:(c.querySelector('.cell-id')||{}).textContent,top:Math.round(r.top),bottom:Math.round(r.bottom),vh:innerHeight,counts,titles}})()");
+check('选关高亮"下一关"并滚进视野', selInfo.id === '5-10' && selInfo.top >= 0 && selInfo.bottom <= selInfo.vh, JSON.stringify(selInfo));
+check('每章标题标出通关进度', selInfo.titles === 5 && selInfo.counts.join('|') === '2 / 10|0 / 10|0 / 10|0 / 10|0 / 10', selInfo.counts.join('|'));
 
 // 进 1-3（顺序关）
 await evalJs("Array.from(document.querySelectorAll('.level-cell')).find(b=>b.querySelector('.cell-id')?.textContent==='1-3').click()");
@@ -131,6 +167,10 @@ for (const tk of tokens) {
 }
 await sleep(800);
 check('通关页', (await evalJs("!!document.querySelector('.result-screen')")) === true);
+// 第 13 轮：结果页显示用时；非章末关不发回忆卡（回忆卡挪到每章最后一关）
+const resInfo = await evalJs("(function(){const r=document.querySelector('.result-screen');if(!r)return null;const btns=Array.from(r.querySelectorAll('button'));const sv=JSON.parse(localStorage.getItem('shiguang.save.v1')||'{}');return {title:(r.querySelector('h2')||{}).textContent||'',meta:(r.querySelector('.result-meta')||{}).textContent||'',next:(btns.find(b=>b.classList.contains('primary'))||{}).textContent||'',cards:r.querySelectorAll('.memory-card').length,saved:sv.cards||[]}})()");
+check('结果页显示用时', !!resInfo && /^用时 \d+ 秒$/.test(resInfo.meta), resInfo && resInfo.meta);
+check('非章末关不发回忆卡，按钮仍是"下一关"', !!resInfo && resInfo.cards === 0 && resInfo.saved.length === 0 && resInfo.next === '下一关', JSON.stringify(resInfo));
 
 check('全程无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' / '));
 
@@ -152,6 +192,49 @@ check('时机关渲染', (await evalJs("!!document.querySelector('.track')")) ==
 check('时机关说明在', /亮区/.test(await evalJs("(document.querySelector('.timing-cap')||{}).textContent || ''")));
 
 check('全程仍无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' / '));
+
+/* ---------- 第 13 轮：章末回忆卡真机路径（1-10 是第 1 章最后一关，装箱：印章托盘 + 登记簿） ----------
+ * 不直接调内部函数：用页面里的指针事件把两件物品"点选 → 旋转 → 拖到棋盘"走完，看结果页与存档。
+ * 解由 engine-pack 的 rotateShape/nearestPlacement 同语义推出：印章托盘 rot1 @(0,0)，登记簿 rot1 @(2,0)。 */
+async function tapChip(label) {
+  return evalJs(`(function(){const chip=Array.from(document.querySelectorAll('.tray .chip')).find(c=>c.textContent.includes(${JSON.stringify(label)}));if(!chip)return false;const r=chip.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;chip.dispatchEvent(new PointerEvent('pointerdown',{pointerId:21,clientX:x,clientY:y,button:0,bubbles:true}));window.dispatchEvent(new PointerEvent('pointerup',{pointerId:21,clientX:x,clientY:y,button:0}));return !!document.querySelector('.tray .chip.sel')})()`);
+}
+async function dragChip(label, xCell, yCell, w, h) {
+  return evalJs(`(function(){const chip=Array.from(document.querySelectorAll('.tray .chip')).find(c=>c.textContent.includes(${JSON.stringify(label)}));if(!chip)return {err:'no-chip'};const r=chip.getBoundingClientRect();const b=document.querySelector('.pack-board').getBoundingClientRect();const cell=b.width/3;const sx=r.left+r.width/2, sy=r.top+r.height/2;const tx=b.left+(${xCell}+${w}/2)*cell;const ty=b.top+(${yCell}+${h}/2)*cell+40;chip.dispatchEvent(new PointerEvent('pointerdown',{pointerId:22,clientX:sx,clientY:sy,button:0,bubbles:true}));window.dispatchEvent(new PointerEvent('pointermove',{pointerId:22,clientX:sx+8,clientY:sy,button:0}));window.dispatchEvent(new PointerEvent('pointermove',{pointerId:22,clientX:tx,clientY:ty,button:0}));const ghost=!!document.querySelector('.pack-ghost');const preview=document.querySelectorAll('.preview-cell').length;window.dispatchEvent(new PointerEvent('pointerup',{pointerId:22,clientX:tx,clientY:ty,button:0}));return {ghost,preview,placed:document.querySelectorAll('.board-items .pack-item').length,hint:(document.querySelector('.hint')||{}).textContent||''};})()`);
+}
+
+await evalJs("Array.from(document.querySelectorAll('.level-head button')).find(b=>/选关/.test(b.textContent)).click()");
+await sleep(400);
+await evalJs("Array.from(document.querySelectorAll('.level-cell')).find(b=>b.querySelector('.cell-id')?.textContent==='1-10').click()");
+await sleep(500);
+check('章末关 1-10 打开（装箱）', (await evalJs("!!document.querySelector('.pack-board')")) === true);
+
+check('点选「印章托盘」', (await tapChip('印章托盘')) === true);
+await evalJs("document.querySelector('.rotate-btn').click()");
+await sleep(150);
+const d0 = await dragChip('印章托盘', 0, 0, 2, 3);
+check('拖动出影子并落下第一件', !!d0 && !d0.err && d0.ghost === true && d0.preview >= 4 && d0.placed === 1, JSON.stringify(d0));
+
+check('点选「登记簿」', (await tapChip('登记簿')) === true);
+await evalJs("document.querySelector('.rotate-btn').click()");
+await sleep(150);
+await dragChip('登记簿', 2, 0, 1, 3);
+await sleep(800);
+
+const endRes = await evalJs("(function(){const r=document.querySelector('.result-screen');if(!r)return null;const btns=Array.from(r.querySelectorAll('button'));const mc=r.querySelector('.memory-card');const sv=JSON.parse(localStorage.getItem('shiguang.save.v1')||'{}');return {title:(r.querySelector('h2')||{}).textContent||'',meta:(r.querySelector('.result-meta')||{}).textContent||'',next:(btns.find(b=>b.classList.contains('primary'))||{}).textContent||'',back:(btns.find(b=>/选关/.test(b.textContent))||{}).textContent||'',mc:mc?{kicker:(mc.querySelector('.memory-kicker')||{}).textContent||'',title:(mc.querySelector('.memory-title')||{}).textContent||'',text:(mc.querySelector('.memory-text')||{}).textContent||'',cls:mc.className}:null,cards:sv.cards||[],cleared:sv.cleared||[]}})()");
+check('章末关通关页标题改为章名', !!endRes && endRes.title === '第 1 章 · 完成', endRes && endRes.title);
+check('章末关当场亮出回忆卡', !!endRes && !!endRes.mc && /reveal/.test(endRes.mc.cls) && endRes.mc.kicker === '回忆卡 · 已收集' && endRes.mc.title === '回忆卡 · 撕掉的那一页' && endRes.mc.text.startsWith('第 1 章通关纪念'), JSON.stringify(endRes && endRes.mc));
+check('回忆卡写入存档（只此一张）', !!endRes && endRes.cards.length === 1 && endRes.cards[0] === 'ch1-memory' && endRes.cleared.includes('1-10'), JSON.stringify(endRes && endRes.cards));
+check('章末主按钮改成"进入第 2 章"', !!endRes && endRes.next === '进入第 2 章', endRes && endRes.next);
+check('章末结果页有时间/重来信息', !!endRes && /^用时 \d+ 秒( · 重来 \d+ 次)?$/.test(endRes.meta), endRes && endRes.meta);
+
+await evalJs("Array.from(document.querySelectorAll('.result-screen button')).find(b=>/进入第 2 章/.test(b.textContent)).click()");
+await sleep(500);
+// 关卡页标题显示的是全作序号（第 11 关 / 50）+ 关名，不显示 2-1 这种编号
+const nextLv = await evalJs("(function(){const l=document.querySelector('.level-screen');if(!l)return null;return {num:(l.querySelector('.level-num')||{}).textContent||'',name:(l.querySelector('.level-name')||{}).textContent||'',want:SG.Chapters.all()[10].level.name}})()");
+check('"进入第 2 章"真的进了全作第 11 关（2-1）', !!nextLv && nextLv.num === '第 11 关 / 50' && nextLv.name === nextLv.want, JSON.stringify(nextLv));
+
+check('章末全流程无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' / '));
 
 ws.close();
 child.kill();

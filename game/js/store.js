@@ -123,7 +123,9 @@
         save.best[levelId] = { timeMs, retries };
       }
       const card = o.card;
-      if (card && card.id && save.cleared.length >= totalLevels && !save.cards.includes(card.id)) {
+      /* 回忆卡由调用方决定何时发放（main.js 只在每章最后一关把该章卡片传进来）；
+         这里不再加「全 50 关清完才收卡」的门槛——那样前 4 张卡要通关才看得到。 */
+      if (card && card.id && !save.cards.includes(card.id)) {
         save.cards.push(card.id);
       }
       return save;

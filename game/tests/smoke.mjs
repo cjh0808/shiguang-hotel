@@ -1,4 +1,4 @@
-﻿/* 骨架逻辑冒烟测试：node game/tests/smoke.mjs
+/* 骨架逻辑冒烟测试：node game/tests/smoke.mjs
  * 仅使用 node:assert / node:fs，无第三方依赖。
  * 覆盖：数据完整性、装箱可解性/必须旋转、拖拽吸附与 isSolved、顺序逻辑、时机（冷却+收紧）、存档、埋点、章节注册表。
  */
@@ -282,22 +282,22 @@ try {
   let loaded = store.loadSave();
   assert.strictEqual(loaded.reset, false, '空存档不应提示重置');
   assert.deepStrictEqual(loaded.save, { version: 1, unlocked: 1, cleared: [], cards: [], best: {} });
-  const CARD = ENTRIES[0].chapter.card;
   const TOTAL = ENTRIES.length;
   let save = store.recordClear(loaded.save, FIRST_ID, {
-    levelIndex: 1, totalLevels: TOTAL, timeMs: 16000, retries: 0, card: CARD,
+    levelIndex: 1, totalLevels: TOTAL, timeMs: 16000, retries: 0,
   });
   store.saveSave(save);
   assert.strictEqual(save.unlocked, 2, '通关 ' + FIRST_ID + ' 后 unlocked 应为 2');
   assert.ok(save.cleared.includes(FIRST_ID), 'cleared 应含 ' + FIRST_ID);
   assert.deepStrictEqual(save.best[FIRST_ID], { timeMs: 16000, retries: 0 });
+  assert.deepStrictEqual(save.cards, [], '非章末关不发回忆卡');
 
   const reloaded = Store.createStore(mem).loadSave();
   assert.strictEqual(reloaded.reset, false);
   assert.strictEqual(reloaded.save.unlocked, 2);
   assert.deepStrictEqual(reloaded.save.cleared, [FIRST_ID]);
 
-  save = store.recordClear(reloaded.save, FIRST_ID, { levelIndex: 1, totalLevels: TOTAL, timeMs: 12000, retries: 1, card: CARD });
+  save = store.recordClear(reloaded.save, FIRST_ID, { levelIndex: 1, totalLevels: TOTAL, timeMs: 12000, retries: 1 });
   assert.strictEqual(save.cleared.length, 1, '重复通关不应重复计数');
   assert.strictEqual(save.unlocked, 2, '重复通关不应继续加解锁');
   assert.deepStrictEqual(save.best[FIRST_ID], { timeMs: 12000, retries: 1 });
@@ -324,6 +324,30 @@ try {
   const lastCard = ENTRIES[ENTRIES.length - 1].chapter.card;
   assert.ok(allSave.cards.includes(lastCard.id), '全部关卡全清后应写入回忆卡');
   assert.strictEqual(allSave.unlocked, TOTAL, '通关最后一关后 unlocked 应封顶');
+
+  /* 回忆卡按章发放，而不是等全 50 关清完：
+     main.js 只在章末把该章卡片传进来（这里用同一判定复现），store 收到就入册并去重 */
+  const isChapterEnd = (i) => !ENTRIES.slice(i + 1).some((x) => x.chapterIndex === ENTRIES[i].chapterIndex);
+  let byChapter = { version: 1, unlocked: 1, cleared: [], cards: [], best: {} };
+  const firstEndIdx = ENTRIES.findIndex((e, i) => e.chapterIndex === 0 && isChapterEnd(i));
+  for (let i = 0; i < TOTAL; i++) {
+    const e = ENTRIES[i];
+    const end = isChapterEnd(i);
+    byChapter = store.recordClear(byChapter, e.level.id, {
+      levelIndex: i + 1, totalLevels: TOTAL, timeMs: 1000 * (i + 1), retries: 0, card: end ? e.chapter.card : null,
+    });
+    if (e.chapterIndex === 0 && !end) assert.strictEqual(byChapter.cards.length, 0, '第 1 章章末之前不应收回忆卡');
+    if (end) assert.ok(byChapter.cards.includes(e.chapter.card.id), '第 ' + (e.chapterIndex + 1) + ' 章章末应当场收下该章回忆卡');
+    if (i === firstEndIdx) {
+      assert.deepStrictEqual(byChapter.cards, [ENTRIES[0].chapter.card.id], '第 1 章打完（全作第 ' + (firstEndIdx + 1) + ' 关）只收第 1 章一张卡');
+    }
+  }
+  assert.strictEqual(byChapter.cards.length, Chapters.list.length, '五章跑完应正好五张回忆卡');
+  assert.strictEqual(new Set(byChapter.cards).size, byChapter.cards.length, '回忆卡不应重复入册');
+  const again = store.recordClear(byChapter, ENTRIES[firstEndIdx].level.id, {
+    levelIndex: firstEndIdx + 1, totalLevels: TOTAL, timeMs: 500, retries: 0, card: ENTRIES[firstEndIdx].chapter.card,
+  });
+  assert.strictEqual(again.cards.length, Chapters.list.length, '重复通关章末关不应重复发卡');
 
   const defStore = Store.createStore();
   assert.strictEqual(defStore.loadSave().save.unlocked, 1, 'Node 下默认存储应降级为内存');

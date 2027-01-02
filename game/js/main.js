@@ -19,7 +19,6 @@
   let save = null;
   let resetNotice = false;
   let persistenceNotice = false;
-  let muted = false;
   let screen = 'main';
   let session = null;
   let activeAttempt = null;
@@ -39,14 +38,23 @@
     session.hintEl.textContent = msg || '';
     session.hintEl.classList.toggle('bad', !!bad);
     if (msg) {
+      /* 长句（比如"都放进去了，但还不对……"）多给一点时间读完 */
+      const ms = msg.length > 12 ? 2400 : 1400;
       hintTimer = setTimeout(() => {
         if (session && session.hintEl) {
           session.hintEl.textContent = '';
           session.hintEl.classList.remove('bad');
         }
         hintTimer = 0;
-      }, 1400);
+      }, ms);
     }
+  }
+
+  function sfx(name) {
+    if (SG.Sound && SG.Sound.play) SG.Sound.play(name);
+  }
+  function buzz(pattern) {
+    if (SG.Sound && SG.Sound.haptic) SG.Sound.haptic(pattern);
   }
 
   function finalizeAttempt(completed) {
@@ -91,30 +99,38 @@
     screen = 'main';
     UI.clear(app);
     const all = registry();
-    const firstChapter = all.length ? all[0].chapter : { num: 1, title: '' };
     const levels = levelsAll();
     const total = levels.length;
+    const clearedCount = levels.filter((lv) => save.cleared.includes(lv.id)).length;
+    const allCleared = total > 0 && clearedCount >= total;
+    const curIdx = allCleared ? Math.max(0, total - 1) : Math.max(0, Math.min(total - 1, (save.unlocked || 1) - 1));
+    const curEntry = all[curIdx] || null;
+    const curChapter = curEntry ? curEntry.chapter : { num: 1, title: '' };
+    const curLevel = curEntry ? curEntry.level : null;
     const wrap = UI.el('div', 'screen main-screen');
     wrap.appendChild(UI.el('h1', 'game-title', '拾光旅馆'));
-    wrap.appendChild(UI.el('p', 'game-sub', '第 ' + firstChapter.num + ' 章 · ' + firstChapter.title));
+    /* 副标题跟着进度走：以前恒显示第 1 章，玩到第 4 章的人回主界面还以为存档丢了 */
+    wrap.appendChild(UI.el('p', 'game-sub', allCleared
+      ? '全 ' + SG.Chapters.list.length + ' 章已通关'
+      : '第 ' + curChapter.num + ' 章 · ' + curChapter.title));
     if (resetNotice) wrap.appendChild(UI.el('p', 'notice', '存档已重置'));
     if (persistenceNotice) wrap.appendChild(UI.el('p', 'notice', '当前环境不保存进度（关闭页面后需重新开始）'));
-    const clearedCount = levels.filter((lv) => save.cleared.includes(lv.id)).length;
     wrap.appendChild(UI.el('p', 'progress', '已通关 ' + clearedCount + ' / ' + total));
 
-    const allCleared = total > 0 && clearedCount >= total;
-    const cont = UI.el('button', 'primary big', allCleared ? '从头再玩' : '继续');
+    const contLabel = allCleared ? '从头再玩' : (curLevel ? '继续 · ' + curLevel.id + ' ' + curLevel.name : '继续');
+    const cont = UI.el('button', 'primary big', contLabel);
     cont.type = 'button';
     cont.addEventListener('click', () => {
+      sfx('tap');
       const idx = allCleared ? 0 : Math.max(0, Math.min(total - 1, (save.unlocked || 1) - 1));
       startLevel(idx);
     });
     const sel = UI.el('button', 'big', '选关');
     sel.type = 'button';
-    sel.addEventListener('click', showSelect);
+    sel.addEventListener('click', () => { sfx('tap'); showSelect(); });
     const set = UI.el('button', 'big', '设置');
     set.type = 'button';
-    set.addEventListener('click', showSettings);
+    set.addEventListener('click', () => { sfx('tap'); showSettings(); });
     wrap.appendChild(cont);
     wrap.appendChild(sel);
     wrap.appendChild(set);
@@ -130,7 +146,7 @@
     const head = UI.el('header', 'page-head');
     const back = UI.el('button', 'ghost small', '‹ 主界面');
     back.type = 'button';
-    back.addEventListener('click', showMain);
+    back.addEventListener('click', () => { sfx('tap'); showMain(); });
     head.appendChild(back);
     head.appendChild(UI.el('h2', 'page-title', '选关'));
     wrap.appendChild(head);
@@ -141,7 +157,10 @@
     SG.Chapters.list.forEach((ch) => {
       const chLevels = SG[ch.source] && SG[ch.source].levels;
       if (!Array.isArray(chLevels) || !chLevels.length) return;
-      const chHead = UI.el('h3', 'chapter-head', '第 ' + ch.num + ' 章 · ' + ch.title);
+      const doneInCh = chLevels.filter((lv) => save.cleared.includes(lv.id)).length;
+      const chHead = UI.el('h3', 'chapter-head');
+      chHead.appendChild(UI.el('span', 'chapter-title', '第 ' + ch.num + ' 章 · ' + ch.title));
+      chHead.appendChild(UI.el('span', 'chapter-count', doneInCh + ' / ' + chLevels.length));
       wrap.appendChild(chHead);
       // 前情一句话：隔几天回来接着玩的人，先知道自己昨晚走到哪了（第 9 轮真人反馈）
       const recapText = (SG.RECAPS || {})[ch.id];
@@ -153,7 +172,8 @@
         const i = startOfChapter + li;
         const unlocked = i + 1 <= save.unlocked;
         const cleared = save.cleared.includes(lv.id);
-        const b = UI.el('button', 'level-cell' + (unlocked ? '' : ' locked') + (cleared ? ' cleared' : ''));
+        const isCurrent = unlocked && !cleared && i === (save.unlocked || 1) - 1;
+        const b = UI.el('button', 'level-cell' + (unlocked ? '' : ' locked') + (cleared ? ' cleared' : '') + (isCurrent ? ' current' : ''));
         b.type = 'button';
         b.disabled = !unlocked;
         const top = UI.el('div', 'cell-top');
@@ -161,7 +181,7 @@
         top.appendChild(UI.el('span', 'cell-status', !unlocked ? '未解锁' : (cleared ? '已通关 ✓' : '可挑战')));
         b.appendChild(top);
         b.appendChild(UI.el('div', 'cell-name', lv.name));
-        if (unlocked) b.addEventListener('click', () => startLevel(i));
+        if (unlocked) b.addEventListener('click', () => { sfx('tap'); startLevel(i); });
         grid.appendChild(b);
       });
       wrap.appendChild(grid);
@@ -175,6 +195,14 @@
       }
     });
     app.appendChild(wrap);
+    /* 50 格的目录很长：回到选关时若"下一关"那一格不在屏内，就滚到它那里；已经在屏内就不动，免得目录乱跳 */
+    const cur = wrap.querySelector('.level-cell.current');
+    if (cur && typeof cur.scrollIntoView === 'function') {
+      const r = cur.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) {
+        try { cur.scrollIntoView({ block: 'center' }); } catch (err) { cur.scrollIntoView(); }
+      }
+    }
   }
 
   function showSettings() {
@@ -186,21 +214,25 @@
     const head = UI.el('header', 'page-head');
     const back = UI.el('button', 'ghost small', '‹ 主界面');
     back.type = 'button';
-    back.addEventListener('click', showMain);
+    back.addEventListener('click', () => { sfx('tap'); showMain(); });
     head.appendChild(back);
     head.appendChild(UI.el('h2', 'page-title', '设置'));
     wrap.appendChild(head);
 
+    const Sound = SG.Sound || null;
+    const soundOn = !(Sound && Sound.isMuted && Sound.isMuted());
     const muteRow = UI.el('div', 'setting-row');
-    muteRow.appendChild(UI.el('span', 'setting-label', '静音'));
-    const muteBtn = UI.el('button', 'toggle' + (muted ? ' on' : ''), muted ? '开' : '关');
+    muteRow.appendChild(UI.el('span', 'setting-label', '音效'));
+    const muteBtn = UI.el('button', 'toggle' + (soundOn ? ' on' : ''), soundOn ? '开' : '关');
     muteBtn.type = 'button';
-    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
     muteBtn.addEventListener('click', () => {
-      muted = !muted;
-      muteBtn.textContent = muted ? '开' : '关';
-      muteBtn.classList.toggle('on', muted);
-      muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      if (!Sound) return;
+      Sound.setMuted(!Sound.isMuted());
+      const on = !Sound.isMuted();
+      muteBtn.textContent = on ? '开' : '关';
+      muteBtn.classList.toggle('on', on);
+      muteBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     muteRow.appendChild(muteBtn);
     wrap.appendChild(muteRow);
@@ -230,6 +262,7 @@
     });
     exportRow.appendChild(exportBtn);
     wrap.appendChild(exportRow);
+    wrap.appendChild(UI.el('p', 'settings-note', '音效由浏览器现场合成，不加载任何音频文件；进度与设置只保存在这台设备的浏览器里。'));
     wrap.appendChild(status);
     app.appendChild(wrap);
   }
@@ -375,6 +408,8 @@
     const stages = getStages(session.level);
     if (k + 1 < stages.length) {
       session.transitioning = true;
+      sfx('stage');
+      buzz(10);
       if (session.controller && session.controller.destroy) session.controller.destroy();
       session.controller = null;
       const view = session.stageHost.querySelector('.stage-view');
@@ -404,19 +439,26 @@
       activeAttempt.restarts = s.restarts;
     }
     finalizeAttempt(true);
-    const entry = registry()[s.index] || null;
+    const all = registry();
+    const entry = all[s.index] || null;
+    /* 回忆卡在每章最后一关发放（设计：章末一页回忆卡）。以前 store 写成"全 50 关清完才收卡"，
+       等于 4 张卡要等通关才看得到；全作最后一关同时也是第 5 章章末。 */
+    const chapterEnd = !!entry && !all.slice(s.index + 1).some((e) => e.chapterIndex === entry.chapterIndex);
+    const newCard = chapterEnd && entry.chapter.card ? entry.chapter.card : null;
     save = store.recordClear(save, s.level.id, {
       levelIndex: s.index + 1,
       totalLevels: total,
-      card: entry ? entry.chapter.card : null,
+      card: newCard,
       timeMs,
       retries: s.retries,
     });
     store.saveSave(save);
+    sfx('clear');
+    buzz([15, 40, 25]);
     const index = s.index;
     const level = s.level;
     cleanupSession();
-    showResult(level, index);
+    showResult(level, index, { timeMs, retries: s.retries, chapterEnd, newCard, isLast: index + 1 >= total });
   }
 
   function restartLevel() {
@@ -469,33 +511,56 @@
     mountStage(0);
   }
 
-  function showResult(level, index) {
+  function showResult(level, index, meta) {
     screen = 'result';
     UI.clear(app);
+    const m = meta || {};
+    const all = registry();
+    const entry = all[index] || null;
     const total = totalLevels();
+    const chapterEnd = !!m.chapterEnd;
+    const isLast = m.isLast != null ? m.isLast : index + 1 >= total;
     const wrap = UI.el('div', 'screen result-screen');
     const card = UI.el('div', 'result-card');
-    card.appendChild(UI.el('h2', null, '第 ' + (index + 1) + ' 关 / ' + total + ' · 完成'));
+    card.appendChild(UI.el('h2', null, chapterEnd && entry
+      ? '第 ' + entry.chapter.num + ' 章 · 完成'
+      : '第 ' + (index + 1) + ' 关 / ' + total + ' · 完成'));
+    if (typeof m.timeMs === 'number') {
+      let metaText = '用时 ' + Math.max(1, Math.round(m.timeMs / 1000)) + ' 秒';
+      if (m.retries) metaText += ' · 重来 ' + m.retries + ' 次';
+      card.appendChild(UI.el('div', 'result-meta', metaText));
+    }
     card.appendChild(UI.el('p', null, level.win));
-    const next = UI.el('button', 'primary big', index + 1 < total ? '下一关' : '看结局');
+    if (m.newCard) {
+      const mc = UI.el('div', 'memory-card reveal');
+      mc.appendChild(UI.el('div', 'memory-kicker', '回忆卡 · 已收集'));
+      mc.appendChild(UI.el('div', 'memory-title', m.newCard.title));
+      mc.appendChild(UI.el('div', 'memory-text', m.newCard.text));
+      card.appendChild(mc);
+    }
+    const nextLabel = isLast ? '看结局' : (chapterEnd && entry ? '进入第 ' + (entry.chapter.num + 1) + ' 章' : '下一关');
+    const next = UI.el('button', 'primary big', nextLabel);
     next.type = 'button';
     next.addEventListener('click', () => {
+      sfx('tap');
       if (index + 1 < total) startLevel(index + 1);
       else showFinale();
     });
     card.appendChild(next);
     const toSelect = UI.el('button', 'ghost', '返回选关');
     toSelect.type = 'button';
-    toSelect.addEventListener('click', showSelect);
+    toSelect.addEventListener('click', () => { sfx('tap'); showSelect(); });
     card.appendChild(toSelect);
     wrap.appendChild(card);
     app.appendChild(wrap);
+    if (m.newCard) setTimeout(() => sfx('card'), 420);
   }
 
   // 全作结局屏：走完第 5 章最后一关才出现（唯一一次，不重复播）
   function showFinale() {
     screen = 'finale';
     UI.clear(app);
+    sfx('card');
     const all = registry();
     const wrap = UI.el('div', 'screen finale-screen');
     const card = UI.el('div', 'result-card finale-card');

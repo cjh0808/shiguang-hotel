@@ -3,6 +3,14 @@
   'use strict';
   const SG = root.SG = root.SG || {};
 
+  /* 音效 / 触感是锦上添花：Sound 模块缺席或浏览器不给声，玩法一律不受影响 */
+  function sfx(name) {
+    if (SG.Sound && SG.Sound.play) SG.Sound.play(name);
+  }
+  function buzz(pattern) {
+    if (SG.Sound && SG.Sound.haptic) SG.Sound.haptic(pattern);
+  }
+
   function el(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -65,23 +73,19 @@
 
   function showPrompt(node, text) {
     if (!node) return;
-    if (node._sgPromptTimer) clearTimeout(node._sgPromptTimer);
-    node.textContent = text || '';
-    node.classList.remove('show');
-    void node.offsetWidth;
-    node.classList.add('show');
-    node._sgPromptTimer = setTimeout(() => {
-      node.classList.remove('show');
-      node._sgPromptTimer = 0;
-    }, 3000);
+    /* 第 13 轮：提示以前 3 秒后自动淡出——玩家还没读完，线索就没了。
+       现在整关常驻（换段直接换字、不闪），只在离开关卡时由 hidePrompt 收起。 */
+    const t = text || '';
+    if (node.classList.contains('show') && node.textContent === t) return;
+    node.textContent = t;
+    if (!node.classList.contains('show')) {
+      void node.offsetWidth;
+      node.classList.add('show');
+    }
   }
 
   function hidePrompt(node) {
     if (!node) return;
-    if (node._sgPromptTimer) {
-      clearTimeout(node._sgPromptTimer);
-      node._sgPromptTimer = 0;
-    }
     node.classList.remove('show');
   }
 
@@ -128,10 +132,16 @@
       return id;
     }
 
-    const appWidth = Math.min((typeof window !== 'undefined' && window.innerWidth) || 375, 440);
+    const winW = (typeof window !== 'undefined' && window.innerWidth) || 375;
+    const winH = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    const appWidth = Math.min(winW, 440);
     const avail = appWidth - 32;
-    /* 3~4 列的板以前被 68px 封顶，在手机上白留一大片；放宽到 96px（仍留出边距与托盘高度） */
-    const cell = Math.max(28, Math.min(96, Math.floor(avail / cols)));
+    /* 3~4 列的板以前被 68px 封顶，在手机上白留一大片；放宽到 96px。
+       但竖屏矮机型（360×640 / 375×667）要同时按高度收：页头 + 常驻提示 + 说明 + 托盘 + 页脚
+       约占 394px，剩下的才分给棋盘，否则底部的「旋转 ↻」会被顶出屏幕（2027-01-02 ux-audit 实测）。 */
+    const widthCell = Math.floor(avail / cols);
+    const heightCell = Math.floor((winH - 394) / rows);
+    const cell = Math.max(24, Math.min(96, widthCell, heightCell));
 
     const wrap = el('div', 'pack-wrap');
     const board = el('div', 'pack-board');
@@ -155,6 +165,8 @@
     board.appendChild(previewLayer);
     board.appendChild(itemsLayer);
     const tray = el('div', 'tray');
+    const cap = el('div', 'pack-cap', '把物品拖进格子里摆好 · 点选后可按「旋转 ↻」');
+    wrap.appendChild(cap);
     wrap.appendChild(board);
     wrap.appendChild(tray);
     host.appendChild(wrap);
@@ -315,6 +327,7 @@
       ghost.style.width = (bb.w * cell) + 'px';
       ghost.style.height = (bb.h * cell) + 'px';
       document.body.appendChild(ghost);
+      sfx('pick');
       drag = {
         idx,
         rot: p.rot,
@@ -379,9 +392,17 @@
       renderBoard();
       renderTray();
       hint('');
+      sfx('place');
+      buzz(8);
       if (placed.size === items.length) {
         const placements = items.map((_, i) => placed.get(i) || null);
         if (SG.EnginePack.isSolved(mech, placements) && o.onComplete) o.onComplete();
+        else if (!SG.EnginePack.isSolved(mech, placements)) {
+          /* 全部落位却没解开：以前是一片沉默，玩家不知道是"没放完"还是"放错了" */
+          hint('都放进去了，但还不对——调一下朝向或位置', true);
+          sfx('wrong');
+          buzz([12, 30, 12]);
+        }
       }
     }
 
@@ -404,6 +425,8 @@
           reboundGhost(ghost, p.originRect);
           renderTray();
           hint('放不下，换个位置', true);
+          sfx('wrong');
+          buzz(15);
         }
       } else {
         cleanupDragListeners();
@@ -411,6 +434,7 @@
         if (p.source === 'tray') {
           selected = selected === p.idx ? -1 : p.idx;
           renderTray();
+          sfx('tap');
           if (selected >= 0) hint('已选中「' + items[selected].label + '」，可拖动或点旋转');
           else hint('');
         } else {
@@ -422,6 +446,7 @@
             renderBoard();
             renderTray();
             hint('已拿起「' + items[p.idx].label + '」');
+            sfx('pick');
           }
         }
       }
@@ -447,15 +472,19 @@
       if (destroyed) return false;
       if (selected < 0) {
         hint('先点选一件物品，再点旋转', true);
+        sfx('wrong');
         return false;
       }
       if (placed.has(selected)) {
         hint('已落位的物品要先拿起来再旋转', true);
+        sfx('wrong');
         return false;
       }
       rots[selected] = (rots[selected] + 1) % 4;
       renderTray();
       hint('「' + items[selected].label + '」已顺时针旋转');
+      sfx('rotate');
+      buzz(6);
       return true;
     }
 
@@ -550,6 +579,7 @@
           idxSpan.textContent = String(res.done);
           paintHead(res.done);
           hint('');
+          sfx('tap');
           if (res.completed && o.onComplete) o.onComplete();
         } else {
           if (o.onWrongTap) o.onWrongTap();
@@ -557,6 +587,8 @@
           void b.offsetWidth;
           b.classList.add('bad', 'shake');
           hint('先后反了——先做更早的那件', true);
+          sfx('wrong');
+          buzz(20);
           if (rule) {
             rule.classList.remove('flash');
             void rule.offsetWidth;
@@ -674,6 +706,8 @@
         later(() => zone.classList.remove('hit'), 180);
         paint();
         hint('命中');
+        sfx('hit');
+        buzz(10);
         if (res.completed && o.onComplete) o.onComplete();
       } else {
         if (o.onTimingMiss) o.onTimingMiss();
@@ -681,6 +715,8 @@
         paint();
         const early = state.pos < SG.EngineTiming.windowBounds(state).center;
         hint(early ? '早了——从头来' : '晚了——从头来', true);
+        sfx('miss');
+        buzz([20, 30, 20]);
         later(() => hint(''), 700);
       }
     });

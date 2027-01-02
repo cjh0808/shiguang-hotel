@@ -170,6 +170,13 @@ button:disabled {
   border-color: var(--ok);
 }
 
+/* "下一关"那一格描金，回选关一眼知道该点哪 */
+.level-cell.current {
+  border-color: var(--accent);
+  background: #232019;
+  box-shadow: 0 0 0 1px rgba(201, 168, 106, .45) inset, 0 0 16px rgba(201, 168, 106, .12);
+}
+
 .cell-top {
   display: flex;
   justify-content: space-between;
@@ -213,6 +220,31 @@ button:disabled {
   font-size: 13px;
   line-height: 1.6;
   color: #d8cbb4;
+}
+
+.memory-kicker {
+  font-size: 11px;
+  letter-spacing: .14em;
+  color: #e8c98a;
+  margin-bottom: 6px;
+  opacity: .9;
+}
+
+.memory-card.reveal {
+  animation: cardIn .6s cubic-bezier(.2, .8, .25, 1) both;
+}
+
+@keyframes cardIn {
+  0% { opacity: 0; transform: translateY(10px) scale(.97); box-shadow: 0 0 0 rgba(232, 185, 106, 0); }
+  60% { opacity: 1; transform: none; box-shadow: 0 0 22px rgba(232, 185, 106, .35); }
+  100% { box-shadow: 0 0 0 rgba(232, 185, 106, 0); }
+}
+
+.settings-note {
+  margin: 2px 2px 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--dim);
 }
 
 .setting-row {
@@ -279,29 +311,32 @@ button:disabled {
 }
 
 .prompt {
-  font-size: 14px;
-  line-height: 1.6;
-  color: #9a9488;
-  min-height: 46px;
-  max-height: 46px;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  /* 第 13 轮：提示不再 3 秒后消失，也不再截成两行。玩家抬头看规矩卡、低头找按钮的工夫，
+     一句话就没了——这是试玩里最直接的摩擦。常驻、放大、提亮，左边一条暖色细线当"旁白框"。 */
+  font-size: 15px;
+  line-height: 1.65;
+  color: #d6cfbf;
+  padding: 8px 12px;
+  border-left: 2px solid rgba(201, 168, 106, .6);
+  background: rgba(255, 255, 255, .035);
+  border-radius: 0 8px 8px 0;
   opacity: 0;
-  transition: opacity .6s ease;
+  transform: translateY(4px);
+  transition: opacity .5s ease, transform .5s ease;
   pointer-events: none;
 }
 
 .prompt.show {
   opacity: 1;
+  transform: none;
 }
 
 .hint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--accent);
-  min-height: 16px;
+  min-height: 18px;
   text-align: center;
+  line-height: 1.4;
 }
 
 .hint.bad {
@@ -352,6 +387,16 @@ button:disabled {
 }
 
 /* ---------- 机制 A：装箱 ---------- */
+.pack-cap {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  color: var(--accent);
+  opacity: .92;
+  text-align: center;
+}
+
 .pack-wrap {
   display: flex;
   flex-direction: column;
@@ -647,6 +692,13 @@ button:disabled {
   margin-top: 24px;
 }
 
+.result-meta {
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: .03em;
+  margin-top: -6px;
+}
+
 .result-card h2 {
   margin: 0;
   font-size: 15px;
@@ -859,4 +911,117 @@ button:disabled {
   font-size: 11px;
   color: #6f6a60;
   text-align: center;
+}
+
+/* ── 第 13 轮：选关页章头（标题 + 本章进度） ── */
+.chapter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 2px 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--accent);
+}
+
+.chapter-title {
+  min-width: 0;
+}
+
+.chapter-count {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── 第 13 轮：短屏适配（360×640 / 375×667 一类小屏）──
+   让"提示 + 六步顺序 + 规矩卡 + 底部按钮"一屏放下，不靠滚动才能看到最后一颗。 */
+@media (max-height: 700px) {
+  #app {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+  }
+
+  .screen {
+    gap: 8px;
+  }
+
+  .prompt {
+    font-size: 14px;
+    line-height: 1.55;
+    padding: 6px 10px;
+  }
+
+  .stage-host {
+    gap: 8px;
+  }
+
+  .stage-view {
+    gap: 8px;
+  }
+
+  .pack-wrap {
+    gap: 10px;
+  }
+
+  .tray {
+    min-height: 52px;
+    gap: 8px;
+  }
+
+  .chip {
+    padding: 6px 9px;
+    gap: 4px;
+  }
+
+  .steps {
+    gap: 6px;
+  }
+
+  .step {
+    /* 短屏也不能牺牲点击面积：上下 12px + 13.5px 行高 ≈ 44px */
+    padding: 12px 13px;
+    font-size: 13.5px;
+  }
+
+  .seq-cap {
+    margin-bottom: 2px;
+  }
+
+  .seq-rule {
+    font-size: 12px;
+    line-height: 1.55;
+    padding: 6px 9px;
+    margin-bottom: 2px;
+  }
+
+  .seq-rail {
+    margin-bottom: 0;
+  }
+
+  .seq-rail .seq-dot {
+    width: 18px;
+    height: 18px;
+  }
+
+  .timing {
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  .tap {
+    padding: 15px;
+  }
+
+  .result-card {
+    margin-top: 8px;
+    gap: 10px;
+    padding: 16px;
+  }
 }

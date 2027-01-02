@@ -349,6 +349,38 @@ try {
   });
   assert.strictEqual(again.cards.length, Chapters.list.length, '重复通关章末关不应重复发卡');
 
+  /* 第 13 轮补：老存档（第 13 轮之前打到后面的）章末关已通关但 cards 为空 → 启动时按 cleared 回填 */
+  const chapterEndIndices = [];
+  const seenCh = new Set();
+  ENTRIES.forEach((e, i) => {
+    if (isChapterEnd(i) && !seenCh.has(e.chapterIndex)) { seenCh.add(e.chapterIndex); chapterEndIndices.push(i); }
+  });
+  assert.strictEqual(chapterEndIndices.length, Chapters.list.length, '每章应正好有一个章末关');
+  const oldFull = { version: 1, unlocked: TOTAL, cleared: ENTRIES.map((e) => e.level.id), cards: [], best: {} };
+  assert.strictEqual(store.backfillChapterCards(oldFull, ENTRIES), true, '老存档 cards 为空时回填应报告有改动');
+  assert.deepStrictEqual(oldFull.cards, Chapters.list.map((ch) => ch.card.id), '老存档回填应按章节顺序补齐五张卡');
+  assert.strictEqual(store.backfillChapterCards(oldFull, ENTRIES), false, '已补齐后再回填不应再报改动');
+  assert.strictEqual(oldFull.cards.length, Chapters.list.length, '回填不应重复发卡');
+
+  const oldPartial = {
+    version: 1,
+    unlocked: chapterEndIndices[1] + 2,
+    cleared: ENTRIES.slice(0, chapterEndIndices[1] + 1).map((e) => e.level.id),
+    cards: [],
+    best: {},
+  };
+  assert.strictEqual(store.backfillChapterCards(oldPartial, ENTRIES), true, '打到第 2 章章末的老存档应触发回填');
+  assert.deepStrictEqual(oldPartial.cards, [Chapters.list[0].card.id, Chapters.list[1].card.id], '只回填已通关章末的卡，不提前发第 3 章');
+
+  const oldMid = { version: 1, unlocked: 5, cleared: ENTRIES.slice(0, 4).map((e) => e.level.id), cards: [], best: {} };
+  assert.strictEqual(store.backfillChapterCards(oldMid, ENTRIES), false, '章末关还没过就不该回填');
+  assert.deepStrictEqual(oldMid.cards, [], '非章末进度不应产生回忆卡');
+
+  const oldHasOne = { version: 1, unlocked: 11, cleared: ENTRIES.slice(0, chapterEndIndices[0] + 1).map((e) => e.level.id), cards: [Chapters.list[0].card.id], best: {} };
+  assert.strictEqual(store.backfillChapterCards(oldHasOne, ENTRIES), false, '已有该章卡的老存档不应再改');
+  assert.deepStrictEqual(oldHasOne.cards, [Chapters.list[0].card.id], '回填不应改动已有 cards');
+  assert.strictEqual(store.backfillChapterCards({ version: 1 }, ENTRIES), false, '畸形存档输入应安全返回 false');
+
   const defStore = Store.createStore();
   assert.strictEqual(defStore.loadSave().save.unlocked, 1, 'Node 下默认存储应降级为内存');
   assert.strictEqual(defStore.persistent, false, 'Node 下应报告不持久');

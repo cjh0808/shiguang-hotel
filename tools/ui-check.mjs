@@ -99,7 +99,7 @@ const sndState = () => evalJs("(function(){const row=Array.from(document.querySe
 await evalJs("Array.from(document.querySelectorAll('.main-screen button')).find(b=>b.textContent==='设置').click()");
 await sleep(300);
 const s0 = await sndState();
-check('设置页有"音效"开关，默认开', !!s0 && s0.label === '音效' && s0.text === '开' && s0.pressed === 'true' && s0.muted === false, JSON.stringify(s0));
+check('设置页有"音效与触感"开关，默认开', !!s0 && s0.label === '音效与触感' && s0.text === '开' && s0.pressed === 'true' && s0.muted === false, JSON.stringify(s0));
 await evalJs("Array.from(document.querySelectorAll('.setting-row .toggle'))[0].click()");
 await sleep(200);
 const s1 = await sndState();
@@ -227,6 +227,31 @@ check('章末关当场亮出回忆卡', !!endRes && !!endRes.mc && /reveal/.test
 check('回忆卡写入存档（只此一张）', !!endRes && endRes.cards.length === 1 && endRes.cards[0] === 'ch1-memory' && endRes.cleared.includes('1-10'), JSON.stringify(endRes && endRes.cards));
 check('章末主按钮改成"进入第 2 章"', !!endRes && endRes.next === '进入第 2 章', endRes && endRes.next);
 check('章末结果页有时间/重来信息', !!endRes && /^用时 \d+ 秒( · 重来 \d+ 次)?$/.test(endRes.meta), endRes && endRes.meta);
+
+/* ---------- 第 13 轮互审补：中途「重来」计数 + 重刷已收卡章末关不重复揭晓 ----------
+ * 互审指出「重来 N 次」从未被真实走过；顺手在这里把「已收的卡再打一次」也走一遍。 */
+await evalJs("Array.from(document.querySelectorAll('.result-screen button')).find(b=>/返回选关/.test(b.textContent)).click()");
+await sleep(400);
+await evalJs("Array.from(document.querySelectorAll('.level-cell')).find(b=>b.querySelector('.cell-id')?.textContent==='1-10').click()");
+await sleep(500);
+check('已通关的 1-10 可从选关重进', (await evalJs("!!document.querySelector('.pack-board')")) === true);
+await evalJs("Array.from(document.querySelectorAll('.level-head button')).find(b=>/重来/.test(b.textContent)).click()");
+await sleep(350);
+const afterRetry = await evalJs("({placed:document.querySelectorAll('.board-items .pack-item').length,chips:document.querySelectorAll('.tray .chip').length})");
+check('点「重来」后棋盘清空、物品回到托盘', afterRetry.placed === 0 && afterRetry.chips >= 2, JSON.stringify(afterRetry));
+check('重来后点选「印章托盘」', (await tapChip('印章托盘')) === true);
+await evalJs("document.querySelector('.rotate-btn').click()");
+await sleep(150);
+await dragChip('印章托盘', 0, 0, 2, 3);
+check('重来后点选「登记簿」', (await tapChip('登记簿')) === true);
+await evalJs("document.querySelector('.rotate-btn').click()");
+await sleep(150);
+await dragChip('登记簿', 2, 0, 1, 3);
+await sleep(900);
+const replay = await evalJs("(function(){const r=document.querySelector('.result-screen');if(!r)return null;const mc=r.querySelector('.memory-card');const sv=JSON.parse(localStorage.getItem('shiguang.save.v1')||'{}');return {title:(r.querySelector('h2')||{}).textContent||'',meta:(r.querySelector('.result-meta')||{}).textContent||'',mc:mc?{cls:mc.className,title:(mc.querySelector('.memory-title')||{}).textContent||''}:null,next:(Array.from(r.querySelectorAll('button')).find(b=>b.classList.contains('primary'))||{}).textContent||'',cards:sv.cards||[],cleared:sv.cleared||[]}})()");
+check('中途重来后通关：结果页报出「重来 1 次」', !!replay && /^用时 \d+ 秒 · 重来 1 次$/.test(replay.meta), replay && replay.meta);
+check('重刷已收卡的章末关：不再当成新奖励揭晓，存档里仍只有一张', !!replay && replay.title === '第 1 章 · 完成' && replay.mc === null && replay.next === '进入第 2 章' && replay.cards.length === 1 && replay.cards[0] === 'ch1-memory' && replay.cleared.filter((id) => id === '1-10').length === 1, JSON.stringify(replay));
+check('重刷章末关无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' / '));
 
 await evalJs("Array.from(document.querySelectorAll('.result-screen button')).find(b=>/进入第 2 章/.test(b.textContent)).click()");
 await sleep(500);

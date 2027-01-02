@@ -30,7 +30,9 @@
 
   function unlock() {
     const c = audio();
-    if (c && c.state === 'suspended' && typeof c.resume === 'function') {
+    /* 不只认 'suspended'：iOS WebKit 在来电 / Siri / 切后台后会进入 'interrupted'，
+       那时也要在下次手势里 resume，否则本次会话之后一直没声音（2027-01-02 互审）。 */
+    if (c && c.state !== 'running' && typeof c.resume === 'function') {
       try { c.resume(); } catch (err) { /* 某些内核不支持，静默 */ }
     }
   }

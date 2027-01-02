@@ -222,7 +222,8 @@
     const Sound = SG.Sound || null;
     const soundOn = !(Sound && Sound.isMuted && Sound.isMuted());
     const muteRow = UI.el('div', 'setting-row');
-    muteRow.appendChild(UI.el('span', 'setting-label', '音效'));
+    /* 这一个开关同时管 WebAudio 音效和 navigator.vibrate 触感，标签要说全，别让玩家以为震动坏了 */
+    muteRow.appendChild(UI.el('span', 'setting-label', '音效与触感'));
     const muteBtn = UI.el('button', 'toggle' + (soundOn ? ' on' : ''), soundOn ? '开' : '关');
     muteBtn.type = 'button';
     muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
@@ -262,7 +263,7 @@
     });
     exportRow.appendChild(exportBtn);
     wrap.appendChild(exportRow);
-    wrap.appendChild(UI.el('p', 'settings-note', '音效由浏览器现场合成，不加载任何音频文件；进度与设置只保存在这台设备的浏览器里。'));
+    wrap.appendChild(UI.el('p', 'settings-note', '音效由浏览器现场合成，不加载任何音频文件；触感仅在支持的手机上生效；进度与设置只保存在这台设备的浏览器里。'));
     wrap.appendChild(status);
     app.appendChild(wrap);
   }
@@ -445,6 +446,8 @@
        等于 4 张卡要等通关才看得到；全作最后一关同时也是第 5 章章末。 */
     const chapterEnd = !!entry && !all.slice(s.index + 1).some((e) => e.chapterIndex === entry.chapterIndex);
     const newCard = chapterEnd && entry.chapter.card ? entry.chapter.card : null;
+    /* 已经收进册的卡，重刷章末关时不再当新奖励揭晓一次：只看这一次通关前它是否已在 cards 里 */
+    const freshCard = newCard && !save.cards.includes(newCard.id) ? newCard : null;
     save = store.recordClear(save, s.level.id, {
       levelIndex: s.index + 1,
       totalLevels: total,
@@ -458,7 +461,7 @@
     const index = s.index;
     const level = s.level;
     cleanupSession();
-    showResult(level, index, { timeMs, retries: s.retries, chapterEnd, newCard, isLast: index + 1 >= total });
+    showResult(level, index, { timeMs, retries: s.retries, chapterEnd, newCard: freshCard, isLast: index + 1 >= total });
   }
 
   function restartLevel() {
@@ -591,6 +594,8 @@
     store = Store.createStore();
     const loaded = store.loadSave();
     save = loaded.save;
+    /* 老存档的回忆卡回填：第 13 轮前打到后面的玩家，cards 可能是空的（见 store.backfillChapterCards） */
+    if (store.backfillChapterCards(save, registry())) store.saveSave(save);
     resetNotice = !!loaded.reset;
     persistenceNotice = store.persistent === false;
     window.addEventListener('pagehide', () => finalizeAttempt(false));

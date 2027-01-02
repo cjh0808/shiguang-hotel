@@ -131,6 +131,25 @@
       return save;
     }
 
+    /* 旧存档回填：第 13 轮前回忆卡要全 50 关清完才入册，所以此前已打到后面的老存档会出现
+       「章末关已通关、cards 却为空」。按注册表把已通关章末关对应的卡补进册子，只补不删。
+       返回 true 表示有改动（调用方负责落盘）。 */
+    function backfillChapterCards(save, entries) {
+      if (!save || !Array.isArray(save.cards) || !Array.isArray(save.cleared) || !Array.isArray(entries)) return false;
+      let changed = false;
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        const card = e && e.chapter && e.chapter.card;
+        if (!card || !card.id || save.cards.includes(card.id)) continue;
+        const chapterEnd = !entries.slice(i + 1).some((x) => x.chapterIndex === e.chapterIndex);
+        if (chapterEnd && save.cleared.includes(e.level.id)) {
+          save.cards.push(card.id);
+          changed = true;
+        }
+      }
+      return changed;
+    }
+
     function loadTelemetry() {
       if (telemetry) return telemetry;
       const raw = st.getItem(TELEMETRY_KEY);
@@ -231,6 +250,7 @@
       loadSave,
       saveSave,
       recordClear,
+      backfillChapterCards,
       loadTelemetry,
       saveTelemetry,
       flushTelemetry,
